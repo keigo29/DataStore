@@ -1902,19 +1902,29 @@
   }
   const hbWrite = (fn, msg) => edit(HB_FILE, t => { const d = hbParse(t || ''); if (fn(d) === false) return null; return hbText(t || '', d); }, msg);
 
+  const HB_HEAD_PROP = '頭痛記録';
+  const HB_HEAD_LINE = /^[ \t]*[-*][ \t]+頭痛[ \t　]*[:：]?[ \t　]*(あり|なし)/m;
   const HB_YES = /^(1|true|yes|y|x|✓|✔|o|◯|○|はい|済|できた|done)$/i;
   function hbData() {
     if (hbCache.v === filesVersion) return hbCache.d;
     const d = hbParse(S.files[HB_FILE]?.text || '');
     const byProp = new Map();
     for (const h of d.habits) { h.done = new Set(); byProp.set(h.prop, h); }
+    // 頭痛予測アプリの記録：プロパティ「頭痛記録」の項目は、ノートに「- 頭痛：あり／なし」の行があればできた（外して 0 にした日はのぞく）
+    const headH = byProp.get(HB_HEAD_PROP), headOff = new Set();
     if (d.habits.length) for (const [p, f] of Object.entries(S.files)) {
-      if (!f.text.startsWith('---')) continue;
       const fm = p.match(/^(\d{4})\/(\d{2})\/(\d{2})\//), day = Daily.dateOf(p, dailyCfg) || (fm ? `${fm[1]}-${fm[2]}-${fm[3]}` : null);
       if (!day) continue;
+      if (headH && HB_HEAD_LINE.test(f.text)) headH.done.add(day);
+      if (!f.text.startsWith('---')) continue;
       const { props } = splitFrontmatter(f.text);
-      for (const x of props || []) { const h = byProp.get(x.k); if (h && HB_YES.test((x.v[0] || '').trim())) h.done.add(day); }
+      for (const x of props || []) {
+        const h = byProp.get(x.k), v = (x.v[0] || '').trim();
+        if (h && HB_YES.test(v)) h.done.add(day);
+        else if (h && h === headH && /^(0|false|no)$/i.test(v)) headOff.add(day);
+      }
     }
+    if (headH) for (const k of headOff) headH.done.delete(k);
     hbCache = { v: filesVersion, d };
     return d;
   }
