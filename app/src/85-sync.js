@@ -47,6 +47,7 @@
       pg.append(sb);
     }
     main.append(pg);
+    main.append(notifyPanel());
 
     const t = panel();
     t.append(panelHead('sun', '表示'));
@@ -102,6 +103,7 @@
     });
     f.append(form);
     main.append(f);
+    main.append(notifyPanel());
 
     const t = panel();
     t.append(panelHead('sun', '表示'));

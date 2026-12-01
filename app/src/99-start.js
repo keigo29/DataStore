@@ -15,7 +15,8 @@
     recompute();
     ntSetup();
     render();
-    sync(true);
+    sync(true).then(alCheck);
+    alSetup();
     try { navigator.storage?.persist?.(); } catch {}
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       // 新しい版を公開したら：裏で取ってきて入れかわったときに1回だけ読み直す（書いている途中なら、次に開いたとき）
