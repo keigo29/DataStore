@@ -180,3 +180,30 @@ test('頭痛の要因・トリガー分析：気圧の下がりを読み、差�
   expect(errs).toEqual([]);
   await ctx.close();
 });
+
+test('頭痛の強さと薬：頭痛予測アプリの行から読んで、ます目の濃さ・まとめ・最近の頭痛に出す', async ({ browser }) => {
+  const ctx = await browser.newContext(PC); const page = await ctx.newPage();
+  const t = today(), D = n => addDays(t, -n);
+  await mockGitHub(ctx, {
+    'Inbox.md': '# Inbox\n',
+    [dayPath(D(0))]: '## メモ\n- 頭痛：あり（強さ 強い・14:00から・薬 効いた・気圧の下がり 2.1hPa・リスク 42）\n',
+    [dayPath(D(1))]: '## メモ\n- 頭痛：あり（強さ 軽い・薬 効かなかった）\n',
+    [dayPath(D(2))]: '## メモ\n- 頭痛：あり（強さ ふつう・薬なし）\n',
+    [dayPath(D(3))]: '## メモ\n- 頭痛：あり\n',                       // 前の版（強さなし）
+    [dayPath(D(4))]: '## メモ\n- 頭痛：なし（気圧の下がり 0.3hPa・リスク 6）\n',
+  });
+  const errs = watchErrors(page);
+  await openApp(page, { connect: true });
+  await page.waitForTimeout(800);
+  await openTab(page, 'health');
+  const card = page.locator('.hdCard');
+  await expect(card.locator('.hdStrip .yes.lv3')).toHaveCount(1);
+  await expect(card.locator('.hdStrip .yes.lv1')).toHaveCount(1);
+  await expect(card.locator('.hdLv')).toContainText('軽い 1日');
+  await expect(card.locator('.hdLv')).toContainText('強い 1日');
+  await expect(card.locator('.hdLv')).toContainText('強さの記録なし 1日');
+  await expect(card.locator('.hdMed')).toContainText('薬を飲んだ 2日のうち、効いた 1日・効かなかった 1日（効いた割合 50%）');
+  await expect(card.locator('.hdRec').first()).toContainText('頭痛あり・強い・14:00から・薬 効いた');
+  expect(errs).toEqual([]);
+  await ctx.close();
+});

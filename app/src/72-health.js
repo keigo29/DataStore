@@ -63,6 +63,13 @@
         const pd = (m[2] || '').match(/下がり[^\d]*(\d+(?:\.\d+)?)\s*hPa/), rk = (m[2] || '').match(/リスク[^\d]*(\d+)/);
         if (pd) o.pdrop = +pd[1];
         if (rk) o.risk = +rk[1];
+        // 強さ・始まった時刻・薬（頭痛予測アプリの新しい版が書く：強さ ふつう・14:00から・薬 効いた）
+        if (m[1] === 'あり') {
+          const lv = (m[2] || '').match(/強さ[ \t　]*(軽い|ふつう|強い)/), at = (m[2] || '').match(/(\d{1,2}:\d{2})から/), md2 = (m[2] || '').match(/薬[ \t　]*(効いた|効かなかった|飲んだ)|薬なし/);
+          if (lv) o.headLv = { '軽い': 1, 'ふつう': 2, '強い': 3 }[lv[1]];
+          if (at) o.headAt = at[1].padStart(5, '0');
+          if (md2) o.med = md2[1] === '効いた' ? 'ok' : md2[1] === '効かなかった' ? 'ng' : md2[1] === '飲んだ' ? 'took' : 'none';
+        }
         days.set(d, o);
       }
       // 気分：- 気分 4/5 ひとこと（1日に何回でも。その日の数字は平均）
@@ -637,7 +644,7 @@
   // 頭痛予測アプリ（healthalert）の「Cmd 連携」が、その日のデイリーノートの「メモ」に - 頭痛：あり／なし と書く
   function headCard(H, range) {
     const c = el('div', 'fCard hdCard');
-    c.append(el('h3', '', '頭痛'), el('p', 'fSub', '頭痛予測アプリの記録（デイリーノートの「- 頭痛：あり／なし」）。赤：あり・緑：なし・灰色：記録なし'));
+    c.append(el('h3', '', '頭痛'), el('p', 'fSub', '頭痛予測アプリの記録（デイリーノートの「- 頭痛：あり／なし」）。赤：あり（濃いほど強い）・緑：なし・灰色：記録なし'));
     const byDate = new Map(H.days.map(d => [d.date, d]));
     const inR = range.map(k => byDate.get(k)).filter(d => d && d.head != null);
     if (!inR.length) {
@@ -648,7 +655,7 @@
     const strip = el('div', 'hdStrip');
     for (const k of range) {
       const d = byDate.get(k), v = d?.head;
-      const cell = v == null ? el('i', 'none') : btn(v ? 'yes' : 'no', [], () => openNote(d.headPath), `${md(k)} 頭痛${v ? 'あり' : 'なし'}（ノートを開く）`);
+      const cell = v == null ? el('i', 'none') : btn(v ? `yes lv${d.headLv || 0}` : 'no', [], () => openNote(d.headPath), `${md(k)} ${v ? headText(d) : '頭痛なし'}（ノートを開く）`);
       if (v == null) cell.title = `${md(k)} 記録なし`;
       strip.append(cell);
     }
@@ -662,6 +669,21 @@
     box('あった割合', `${Math.round(yes.length / inR.length * 100)}%`);
     box('最後の頭痛', last ? md(last.date) : 'なし');
     c.append(mini);
+    // 強さと薬（この期間）
+    const lvN = l => yes.filter(d => d.headLv === l).length;
+    const took = yes.filter(d => d.med && d.med !== 'none'), ok = took.filter(d => d.med === 'ok').length, ng = took.filter(d => d.med === 'ng').length;
+    if (yes.some(d => d.headLv || d.med)) {
+      const sm = el('div', 'hdMed');
+      const lvRow = el('div', 'hdLv');
+      [[1, '軽い'], [2, 'ふつう'], [3, '強い']].forEach(([l, t]) => { const s2 = el('span', 'lv' + l); s2.append(el('i'), `${t} ${lvN(l)}日`); lvRow.append(s2); });
+      const none = yes.filter(d => !d.headLv).length;
+      if (none) lvRow.append(el('span', 'na', `強さの記録なし ${none}日`));
+      sm.append(el('p', 'hLbl', '強さと薬（この期間）'), lvRow);
+      sm.append(el('p', 'fSub', took.length
+        ? `薬を飲んだ ${took.length}日のうち、効いた ${ok}日・効かなかった ${ng}日${ok + ng ? `（効いた割合 ${Math.round(ok / (ok + ng) * 100)}%）` : ''}`
+        : '薬を飲んだ記録はありません'));
+      c.append(sm);
+    }
     // くらべてみる（頭痛ありの日 と なしの日）
     const all = H.days.filter(d => d.head != null);
     const cmp = (label, k, fmt) => {
@@ -683,13 +705,19 @@
       for (const d of recent) {
         const r = btn('fRec mdRec hdRec', [], () => openNote(d.headPath), 'ノートを開く');
         const ic = el('span', 'mdIc mdFace'); ic.innerHTML = icon('frown'); ic.style.setProperty('--c', '#ef4444');
-        const nm = el('span', 'fRn'); nm.append(el('b', '', '頭痛あり'), el('small', '', [md(d.date), d.sleep != null ? `睡眠 ${hm(d.sleep)}` : '', d.mood != null ? `気分 ${d.mood.toFixed(1)}` : ''].filter(Boolean).join('・')));
+        const nm = el('span', 'fRn'); nm.append(el('b', '', headText(d)), el('small', '', [md(d.date), d.sleep != null ? `睡眠 ${hm(d.sleep)}` : '', d.mood != null ? `気分 ${d.mood.toFixed(1)}` : ''].filter(Boolean).join('・')));
         r.append(ic, nm);
         list.append(r);
       }
       c.append(el('p', 'hLbl', '最近の頭痛'), list);
     }
     return c;
+  }
+
+  // 頭痛の日のひとこと（例：頭痛あり・強い・14:00から・薬 効いた）
+  function headText(d) {
+    const med = { ok: '薬 効いた', ng: '薬 効かなかった', took: '薬 飲んだ', none: '薬なし' }[d.med];
+    return ['頭痛あり', d.headLv && ['', '軽い', 'ふつう', '強い'][d.headLv], d.headAt && `${d.headAt}から`, med].filter(Boolean).join('・');
   }
 
   // 要因・トリガー分析（AI は使わない。頭痛を記録した全部の日で、条件の日とほかの日の頭痛の割合をくらべる）
