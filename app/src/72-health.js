@@ -6,7 +6,8 @@
   //   デイリーノートの「- 頭痛：あり」「- 頭痛：なし」の行（頭痛予測アプリ healthalert が書く）
   //   目標：ノートの先頭の goal_weight: 67・goal_due: 2027-02-28、または本文の「目標：67kg（2027-02-28）」
   const MOOD_RE = /^[ \t]*[-*][ \t]+気分[ \t　]*[:：]?[ \t　]*([1-5])(?:[ \t]*[/／][ \t]*5)?(?:[ \t　]+(.*))?$/gm;   // 改行をまたがない
-  const HEAD_RE = /^[ \t]*[-*][ \t]+頭痛[ \t　]*[:：]?[ \t　]*(あり|なし)[ \t　]*$/gm;   // 頭痛予測アプリの行
+  // 頭痛予測アプリの行：- 頭痛：あり（気圧の下がり 2.1hPa・リスク 42）。かっこの中はなくてもよい
+  const HEAD_RE = /^[ \t]*[-*][ \t]+頭痛[ \t　]*[:：]?[ \t　]*(あり|なし)[ \t　]*(?:[（(]([^）)\n]*)[）)])?[ \t　]*$/gm;
   const MOODS = [[1, 'frown', 'とても悪い', '#ef4444'], [2, 'annoyed', '悪い', '#f97316'], [3, 'meh', 'ふつう', '#eab308'], [4, 'smile', '良い', '#84cc16'], [5, 'laugh', 'とても良い', '#22c55e']];   // 顔は Lucide
   const moodOf = v => MOODS[Math.max(0, Math.min(4, Math.round(v) - 1))];
   // 気分の顔（その色の Lucide アイコン）。text をつけると横に並べる
@@ -59,6 +60,9 @@
       for (const m of f.text.matchAll(HEAD_RE)) {
         const o = days.get(d) || { date: d };
         o.head = o.head || m[1] === 'あり'; o.headPath = o.head && m[1] !== 'あり' ? o.headPath : p;
+        const pd = (m[2] || '').match(/下がり[^\d]*(\d+(?:\.\d+)?)\s*hPa/), rk = (m[2] || '').match(/リスク[^\d]*(\d+)/);
+        if (pd) o.pdrop = +pd[1];
+        if (rk) o.risk = +rk[1];
         days.set(d, o);
       }
       // 気分：- 気分 4/5 ひとこと（1日に何回でも。その日の数字は平均）
@@ -670,6 +674,8 @@
     };
     const rows = [cmp('睡眠', 'sleep', hmS), cmp('気分', 'mood', v => v.toFixed(1)), cmp('歩数', 'steps', v => Math.round(v).toLocaleString('ja-JP'))].filter(Boolean);
     if (rows.length) { const cw = el('div', 'mdCmps'); cw.append(el('p', 'hLbl', 'くらべてみる（頭痛あり・なしの日の平均）'), ...rows); c.append(cw); }
+    // 要因・トリガー分析
+    c.append(headFactors(H));
     // 最近の頭痛
     const recent = H.days.filter(d => d.head).slice(-5).reverse();
     if (recent.length) {
@@ -684,6 +690,53 @@
       c.append(el('p', 'hLbl', '最近の頭痛'), list);
     }
     return c;
+  }
+
+  // 要因・トリガー分析（AI は使わない。頭痛を記録した全部の日で、条件の日とほかの日の頭痛の割合をくらべる）
+  // test は true／false、その日のデータがなければ null（数えない）
+  function headFactors(H) {
+    const byDate = new Map(H.days.map(d => [d.date, d]));
+    const liftDays = new Set(H.sessions.map(x => x.date));
+    // いつもの寝る時刻：その日より前の14日の平均（夕方6時からの分）
+    const eve = t => { const [h, m] = t.split(':').map(Number); return (h * 60 + m - 18 * 60 + 1440) % 1440; };
+    const usualBed = d => { const v = []; for (let i = 1; i <= 14; i++) { const b = byDate.get(addDays(d, -i))?.bed; if (b) v.push(eve(b)); } return v.length >= 3 ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+    const F = [
+      ['気圧が3時間で1.5hPa以上下がった', d => d.pdrop == null ? null : d.pdrop >= 1.5],
+      ['睡眠が6時間未満', d => d.sleep == null ? null : d.sleep < 360],
+      ['深い睡眠が10%未満', d => { const all = (d.deep || 0) + (d.core || 0) + (d.rem || 0); return d.deep == null || !all ? null : d.deep / all < 0.1; }],
+      ['いつもより1時間以上おそく寝た', d => { const u = d.bed && usualBed(d.date); return u == null ? null : eve(d.bed) - u >= 60; }],
+      ['歩数が5000歩未満', d => d.steps == null ? null : d.steps < 5000],
+      ['前の日に筋トレした', d => H.sessions.length ? liftDays.has(addDays(d.date, -1)) : null],
+      ['気分が3より低い（頭痛のせいのこともあります）', d => d.mood == null ? null : d.mood < 3],
+      ['土曜・日曜', d => [0, 6].includes(parseKey(d.date).getDay())],
+    ];
+    const recs = H.days.filter(d => d.head != null);
+    const pc = (a, n) => n ? Math.round(a / n * 100) : 0;
+    const rows = F.map(([name, test]) => {
+      const yes = [], no = [];
+      for (const d of recs) { const t = test(d); if (t === true) yes.push(d); else if (t === false) no.push(d); }
+      const a = yes.filter(d => d.head).length, b = no.filter(d => d.head).length;
+      return { name, n: yes.length, a, m: no.length, b, diff: yes.length >= 3 && no.length >= 3 ? pc(a, yes.length) - pc(b, no.length) : null };
+    }).sort((x, y) => (y.diff ?? -999) - (x.diff ?? -999));   // 日数が足りないものは下に
+    const box = el('div', 'hdFs');
+    box.append(el('p', 'hLbl', '要因・トリガー分析（記録した全部の日。差が大きい順）'));
+    if (recs.length < 14) box.append(el('p', 'fSub', `記録が ${recs.length}日 なので、まだ目安です。「頭痛なし」の日の記録も、くらべるのに役立ちます。`));
+    for (const r of rows) {
+      let tag;
+      if (r.diff == null) tag = ['circle-help', 'まだ日数が足りません', 'na'];
+      else if (r.diff >= 30 && r.a >= 2) tag = ['triangle-alert', 'トリガーの可能性が高い', 'hi'];
+      else if (r.diff >= 15 && r.a >= 2) tag = ['triangle-alert', 'トリガーかもしれない', 'md'];
+      else tag = ['circle-check', 'あまり関係なさそう', 'lo'];
+      const row = el('div', 'hdF');
+      const t = el('span', 'hdTag ' + tag[2]); t.innerHTML = icon(tag[0]); t.append(tag[1]);
+      const barOf = (a, n, cls) => { const b = el('div', 'hdBar ' + cls), i = el('i'); i.style.width = pc(a, n) + '%'; b.append(i); return b; };
+      row.append(t, el('b', '', r.name),
+        el('small', '', `この条件の日：頭痛 ${r.a} / ${r.n}日（${pc(r.a, r.n)}%）`), barOf(r.a, r.n, 'y'),
+        el('small', '', `ほかの日：頭痛 ${r.b} / ${r.m}日（${pc(r.b, r.m)}%）`), barOf(r.b, r.m, 'n'));
+      box.append(row);
+    }
+    if (!recs.some(d => d.pdrop != null)) box.append(el('p', 'fSub', '気圧は、頭痛予測アプリの新しい版で記録した日から入ります（「- 頭痛：あり（気圧の下がり 2.1hPa・リスク 42）」の形）。'));
+    return box;
   }
 
   // ================= 気分 =================

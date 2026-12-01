@@ -1383,6 +1383,12 @@ button.fRec { cursor: pointer; } button.fRec:hover { background: color-mix(in sr
 .hdStrip button:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
 .hdAx { display: flex; justify-content: space-between; margin: 4px 0 6px; font-size: 10px; color: var(--f-sub); font-variant-numeric: tabular-nums; }
 .hdCard .hMini { margin-bottom: 4px; }
+.hdFs { margin-top: 6px; }
+.hdF { display: grid; gap: 3px; padding: 10px 2px; border-top: 1px solid var(--f-line); font-size: 13px; }
+.hdF small { color: var(--f-sub); font-size: 12px; font-variant-numeric: tabular-nums; }
+.hdTag { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; } .hdTag .lc { width: 15px; height: 15px; }
+.hdTag.hi { color: #ef4444; } .hdTag.md { color: #eab308; } .hdTag.lo { color: #22c55e; } .hdTag.na { color: var(--f-sub); }
+.hdBar { height: 6px; border-radius: 6px; background: var(--f-line); } .hdBar i { display: block; height: 100%; border-radius: 6px; background: #ef4444; } .hdBar.n i { background: var(--f-sub); }
 .mdCmps { display: grid; gap: 6px; margin-top: 6px; }
 .mdCmp { display: grid; grid-template-columns: 56px 1fr 1fr 40px; gap: 10px; align-items: center; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .mdCmp small { color: var(--f-sub); }

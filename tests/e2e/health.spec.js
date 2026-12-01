@@ -154,6 +154,29 @@ test('頭痛：頭痛予測アプリが書いた「- 頭痛：あり／なし」
   await expect(card.locator('.mdCmp:has-text("睡眠")')).toContainText('あり 5:15');
   await expect(card.locator('.mdCmp:has-text("睡眠")')).toContainText('なし 7:45');
   await expect(card.locator('.hdRec')).toHaveCount(2);
+  await expect(card.locator('.hdF:has-text("睡眠が6時間未満") .hdTag')).toHaveText('まだ日数が足りません');   // 2日ずつしかない
+  expect(errs).toEqual([]);
+  await ctx.close();
+});
+
+test('頭痛の要因・トリガー分析：気圧の下がりを読み、差の大きい順に出す', async ({ browser }) => {
+  const ctx = await browser.newContext(PC); const page = await ctx.newPage();
+  const t = today(), D = n => addDays(t, -n);
+  const files = { 'Inbox.md': '# Inbox\n' };
+  // 気圧が大きく下がった4日は3日が頭痛、ほかの6日は1日だけ
+  const rows = [[2.4, 'あり'], [0.3, 'なし'], [1.8, 'あり'], [0.2, 'なし'], [0.5, 'あり'], [2.0, 'あり'], [0.1, 'なし'], [1.6, 'なし'], [0.4, 'なし'], [0.6, 'なし']];
+  rows.forEach(([pd, v], i) => { files[dayPath(D(i))] = `## メモ\n- 頭痛：${v}（気圧の下がり ${pd}hPa・リスク ${Math.round(pd * 20)}）\n`; });
+  await mockGitHub(ctx, files);
+  const errs = watchErrors(page);
+  await openApp(page, { connect: true });
+  await page.waitForTimeout(800);
+  await openTab(page, 'health');
+  const top = page.locator('.hdCard .hdF').first();
+  await expect(top).toContainText('気圧が3時間で1.5hPa以上下がった');
+  await expect(top).toContainText('頭痛 3 / 4日（75%）');
+  await expect(top).toContainText('頭痛 1 / 6日（17%）');
+  await expect(top.locator('.hdTag')).toHaveText('トリガーの可能性が高い');
+  await expect(page.locator('.hdCard')).toContainText('記録が 10日 なので、まだ目安です');
   expect(errs).toEqual([]);
   await ctx.close();
 });
