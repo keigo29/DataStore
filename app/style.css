@@ -1377,6 +1377,12 @@ button.fRec { cursor: pointer; } button.fRec:hover { background: color-mix(in sr
 .mdAx { position: absolute; top: 0; bottom: 0; left: -30px; width: 24px; pointer-events: none; }
 .mdAx span { position: absolute; transform: translateY(-50%); line-height: 1; }
 .mdDots i { width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; }
+.hdStrip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; margin-top: 8px; }
+.hdStrip > * { all: unset; box-sizing: border-box; display: block; height: 28px; border-radius: 4px; background: var(--f-line); }
+.hdStrip .yes { background: #ef4444; cursor: pointer; } .hdStrip .no { background: #22c55e; opacity: .55; cursor: pointer; }
+.hdStrip button:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+.hdAx { display: flex; justify-content: space-between; margin: 4px 0 6px; font-size: 10px; color: var(--f-sub); font-variant-numeric: tabular-nums; }
+.hdCard .hMini { margin-bottom: 4px; }
 .mdCmps { display: grid; gap: 6px; margin-top: 6px; }
 .mdCmp { display: grid; grid-template-columns: 56px 1fr 1fr 40px; gap: 10px; align-items: center; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .mdCmp small { color: var(--f-sub); }
