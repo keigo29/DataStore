@@ -133,3 +133,27 @@ test('気分：ホームの顔で書く・ひとことつきで書く・TEDDY �
   expect(errs).toEqual([]);
   await ctx.close();
 });
+
+test('頭痛：頭痛予測アプリが書いた「- 頭痛：あり／なし」を読む', async ({ browser }) => {
+  const ctx = await browser.newContext(PHONE); const page = await ctx.newPage();
+  const t = today(), D = n => addDays(t, -n);
+  const files = { 'Inbox.md': '# Inbox\n' };
+  [['あり', 300], ['なし', 450], ['あり', 330], ['なし', 480]].forEach(([v, sl], i) => { files[dayPath(D(i))] = `## やること\n\n## メモ\n- 頭痛：${v}\n`; });
+  files['Notes/頭痛の調べもの.md'] = '- 頭痛：あり\n';   // その日のノートでなければ数えない
+  files['Data/health/health.csv'] = 'date,weight_kg,body_fat_pct,sleep_min,steps,resting_hr,active_kcal\n' + [300, 450, 330, 480].map((sl, i) => `${D(i)},,,${sl},,,`).join('\n') + '\n';
+  await mockGitHub(ctx, files);
+  const errs = watchErrors(page);
+  await openApp(page, { connect: true });
+  await page.waitForTimeout(800);
+  await openTab(page, 'health');
+  const card = page.locator('.hdCard');
+  await expect(card.locator('.hdStrip .yes')).toHaveCount(2);
+  await expect(card.locator('.hdStrip .no')).toHaveCount(2);
+  await expect(card.locator('.hMini')).toContainText('2日 / 記録 4日');
+  await expect(card.locator('.hMini')).toContainText('50%');
+  await expect(card.locator('.mdCmp:has-text("睡眠")')).toContainText('あり 5:15');
+  await expect(card.locator('.mdCmp:has-text("睡眠")')).toContainText('なし 7:45');
+  await expect(card.locator('.hdRec')).toHaveCount(2);
+  expect(errs).toEqual([]);
+  await ctx.close();
+});
