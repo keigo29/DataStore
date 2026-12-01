@@ -573,3 +573,7 @@ html.wide main#view.calMode.calMonth { overflow-y: auto; }
 html.wide main#view.calMode.calMonth > .cm { flex: none; }
 html.wide main#view.calMonth .cmWeek { flex: none; min-height: 158px; }
 @media (max-width: 1080px) { html.wide main#view.calMonth .cmWeek { min-height: 132px; } }
+/* やることの削除：1回目で赤くなり「本当に削除」、2回目で消す */
+html.wide .task .acts .tdel { color: var(--danger); }
+html.wide .task .acts .tdel.sure { display: inline-flex; width: auto; border-radius: 999px; padding: 0 10px; gap: 4px; font-size: 12px; font-weight: 600; background: var(--danger); color: #fff; }
+html.wide .task .acts:has(.sure) { opacity: 1; }
