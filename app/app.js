@@ -866,6 +866,25 @@
     r.append(ck, ttl);
     return r;
   }
+  // やることを消す（その行をノートから消す。行が変わっていたら消さない）
+  async function removeTodo(it) {
+    const ok = await edit(it.path, t => (t == null ? null : MDParser.removeLine(t, it.line, it.raw)), `やることを削除: ${it.title}`);
+    if (ok) toast(`「${it.title}」を削除しました`); else toast('やることの行が見つかりませんでした。同期してからもう一度', 'warn');
+    return ok;
+  }
+  // 2回押すと動くボタン（1回目で「本当に削除」に変わる。3秒で戻る）
+  function confirmBtn(cls, label, sureLabel, onSure) {
+    const b = btn(cls, ['trash-2', label], () => {
+      if (!b.classList.contains('sure')) {
+        b.classList.add('sure'); b.lastChild.textContent = sureLabel; b.setAttribute('aria-label', sureLabel);
+        setTimeout(() => { if (b.isConnected) { b.classList.remove('sure'); b.lastChild.textContent = label; b.setAttribute('aria-label', label || '削除'); } }, 3000);
+        return;
+      }
+      onSure();
+    }, label || '削除');
+    if (!label) b.lastChild.textContent = '';
+    return b;
+  }
   // 予定1行（カレンダーの「作業計画」と同じ形）
   function planRow(it, opt = {}) {
     const r = btn('plan', [], () => openItem(it));
@@ -907,6 +926,7 @@
     const bs = el('div', 'shBtns');
     const pj = it.project && projByPath(it.project);
     if (pj) bs.append(btn('btn', ['folder-kanban', pj.name], () => { sheet.close(); proj = pj.path; tab = 'proj'; render(); window.scrollTo(0, 0); }));
+    if (it.type === 'todo') bs.append(confirmBtn('btn danger', '削除', '本当に削除', () => { sheet.close(); removeTodo(it); }));
     bs.append(btn('btn', ['file-text', 'ノートを開く'], () => { sheet.close(); openNote(it.path); }));
     if (it.type === 'todo') bs.append(btn('btn primary', [it.done ? 'x' : 'check', it.done ? 'まだにする' : '完了にする'], () => { sheet.close(); setDone(it, !it.done); }));
     inn.append(bs);
@@ -1902,19 +1922,29 @@
   }
   const hbWrite = (fn, msg) => edit(HB_FILE, t => { const d = hbParse(t || ''); if (fn(d) === false) return null; return hbText(t || '', d); }, msg);
 
+  const HB_HEAD_PROP = '頭痛記録';
+  const HB_HEAD_LINE = /^[ \t]*[-*][ \t]+頭痛[ \t　]*[:：]?[ \t　]*(あり|なし)/m;
   const HB_YES = /^(1|true|yes|y|x|✓|✔|o|◯|○|はい|済|できた|done)$/i;
   function hbData() {
     if (hbCache.v === filesVersion) return hbCache.d;
     const d = hbParse(S.files[HB_FILE]?.text || '');
     const byProp = new Map();
     for (const h of d.habits) { h.done = new Set(); byProp.set(h.prop, h); }
+    // 頭痛予測アプリの記録：プロパティ「頭痛記録」の項目は、ノートに「- 頭痛：あり／なし」の行があればできた（外して 0 にした日はのぞく）
+    const headH = byProp.get(HB_HEAD_PROP), headOff = new Set();
     if (d.habits.length) for (const [p, f] of Object.entries(S.files)) {
-      if (!f.text.startsWith('---')) continue;
       const fm = p.match(/^(\d{4})\/(\d{2})\/(\d{2})\//), day = Daily.dateOf(p, dailyCfg) || (fm ? `${fm[1]}-${fm[2]}-${fm[3]}` : null);
       if (!day) continue;
+      if (headH && HB_HEAD_LINE.test(f.text)) headH.done.add(day);
+      if (!f.text.startsWith('---')) continue;
       const { props } = splitFrontmatter(f.text);
-      for (const x of props || []) { const h = byProp.get(x.k); if (h && HB_YES.test((x.v[0] || '').trim())) h.done.add(day); }
+      for (const x of props || []) {
+        const h = byProp.get(x.k), v = (x.v[0] || '').trim();
+        if (h && HB_YES.test(v)) h.done.add(day);
+        else if (h && h === headH && /^(0|false|no)$/i.test(v)) headOff.add(day);
+      }
     }
+    if (headH) for (const k of headOff) headH.done.delete(k);
     hbCache = { v: filesVersion, d };
     return d;
   }
@@ -5027,7 +5057,7 @@
     tm.append(tt, meta);
     tm.addEventListener('click', e => { if (!e.target.closest('button')) openItem(it); });
     tm.style.cursor = 'pointer';
-    const acts = el('div', 'acts'); acts.append(btn('iconBtn', 'pencil', () => openNote(it.path), 'ノートで直す'));
+    const acts = el('div', 'acts'); acts.append(btn('iconBtn', 'pencil', () => openNote(it.path), 'ノートで直す'), confirmBtn('iconBtn tdel', '', '本当に削除', () => removeTodo(it)));
     li.append(chk(it), tm, acts, el('span'));
     return li;
   }

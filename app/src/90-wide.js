@@ -151,7 +151,7 @@
     tm.append(tt, meta);
     tm.addEventListener('click', e => { if (!e.target.closest('button')) openItem(it); });
     tm.style.cursor = 'pointer';
-    const acts = el('div', 'acts'); acts.append(btn('iconBtn', 'pencil', () => openNote(it.path), 'ノートで直す'));
+    const acts = el('div', 'acts'); acts.append(btn('iconBtn', 'pencil', () => openNote(it.path), 'ノートで直す'), confirmBtn('iconBtn tdel', '', '本当に削除', () => removeTodo(it)));
     li.append(chk(it), tm, acts, el('span'));
     return li;
   }

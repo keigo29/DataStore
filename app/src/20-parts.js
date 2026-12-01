@@ -27,6 +27,25 @@
     r.append(ck, ttl);
     return r;
   }
+  // やることを消す（その行をノートから消す。行が変わっていたら消さない）
+  async function removeTodo(it) {
+    const ok = await edit(it.path, t => (t == null ? null : MDParser.removeLine(t, it.line, it.raw)), `やることを削除: ${it.title}`);
+    if (ok) toast(`「${it.title}」を削除しました`); else toast('やることの行が見つかりませんでした。同期してからもう一度', 'warn');
+    return ok;
+  }
+  // 2回押すと動くボタン（1回目で「本当に削除」に変わる。3秒で戻る）
+  function confirmBtn(cls, label, sureLabel, onSure) {
+    const b = btn(cls, ['trash-2', label], () => {
+      if (!b.classList.contains('sure')) {
+        b.classList.add('sure'); b.lastChild.textContent = sureLabel; b.setAttribute('aria-label', sureLabel);
+        setTimeout(() => { if (b.isConnected) { b.classList.remove('sure'); b.lastChild.textContent = label; b.setAttribute('aria-label', label || '削除'); } }, 3000);
+        return;
+      }
+      onSure();
+    }, label || '削除');
+    if (!label) b.lastChild.textContent = '';
+    return b;
+  }
   // 予定1行（カレンダーの「作業計画」と同じ形）
   function planRow(it, opt = {}) {
     const r = btn('plan', [], () => openItem(it));
@@ -68,6 +87,7 @@
     const bs = el('div', 'shBtns');
     const pj = it.project && projByPath(it.project);
     if (pj) bs.append(btn('btn', ['folder-kanban', pj.name], () => { sheet.close(); proj = pj.path; tab = 'proj'; render(); window.scrollTo(0, 0); }));
+    if (it.type === 'todo') bs.append(confirmBtn('btn danger', '削除', '本当に削除', () => { sheet.close(); removeTodo(it); }));
     bs.append(btn('btn', ['file-text', 'ノートを開く'], () => { sheet.close(); openNote(it.path); }));
     if (it.type === 'todo') bs.append(btn('btn primary', [it.done ? 'x' : 'check', it.done ? 'まだにする' : '完了にする'], () => { sheet.close(); setDone(it, !it.done); }));
     inn.append(bs);

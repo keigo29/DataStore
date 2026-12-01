@@ -51,3 +51,23 @@ test('項目を足す・チェックでデイリーノートのプロパティ�
   expect(errs).toEqual([]);
   await ctx.close();
 });
+
+test('頭痛予測アプリの記録：「- 頭痛：あり／なし」の行か 頭痛記録: 1 でチェックがつく', async ({ browser }) => {
+  const ctx = await browser.newContext(PC); const page = await ctx.newPage();
+  const t = today(), D = n => addDays(t, -n);
+  await mockGitHub(ctx, {
+    'Inbox.md': '# Inbox\n',
+    'Notes/毎日確認.md': `# 毎日確認\n\n## 項目\n\n| 項目 | アイコン | 色 | 曜日 | プロパティ | 休みの日 | 始めた日 |\n|---|---|---|---|---|---|---|\n| 頭痛の記録 | brain | #8600ff | 毎日 | 頭痛記録 | 休む | ${D(10)} |\n`,
+    [dayPath(D(1))]: '## メモ\n- 頭痛：あり（気圧の下がり 2.1hPa・リスク 42）\n',   // 前の版の記録（行だけ）
+    [dayPath(D(2))]: '---\n頭痛記録: 1\n---\n## メモ\n- 頭痛：なし\n',
+    [dayPath(D(3))]: '---\n頭痛記録: 1\n---\n',
+    [dayPath(D(4))]: '---\n頭痛記録: 0\n---\n## メモ\n- 頭痛：なし\n',             // 外した日はつけない
+  });
+  const errs = watchErrors(page);
+  await openApp(page, { connect: true });
+  await page.waitForTimeout(800);
+  await openTab(page, 'habits');
+  await expect(page.locator('#side .hb-row:has-text("頭痛の記録")')).toContainText('3日連続');
+  expect(errs).toEqual([]);
+  await ctx.close();
+});
