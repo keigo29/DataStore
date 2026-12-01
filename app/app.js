@@ -181,7 +181,7 @@
         'Projects/ほのぼの書店.md': f(`---\ncolor: "#005cff"\nlinks:\n  - GitLab https://gitlab.com/\n  - 設計書 https://example.com/design\n---\nSpring Boot のグループ開発。EC2（Tomcat・MySQL）にデプロイする。\n\n## タスク\n- [x] 要件のまとめ 🛫 ${d(-9)} 📅 ${d(-6)}\n- [x] 画面設計 🛫 ${d(-5)} 📅 ${d(-2)}\n- [ ] 注文画面の実装 🛫 ${d(-1)} 📅 ${d(4)}\n- [ ] テスト 🛫 ${d(5)} 📅 ${d(9)}\n- [ ] 発表 📅 ${d(12)} #節目\n`),
         'Projects/資格の勉強.md': f(`---\ncolor: "#00c230"\n---\n基本情報技術者試験。\n\n## タスク\n- [x] 1章 🛫 ${d(-12)} 📅 ${d(-8)}\n- [ ] 2章 🛫 ${d(-7)} 📅 ${d(-1)}\n- [ ] 3章 🛫 ${d(0)} 📅 ${d(6)}\n- [ ] 試験日 📅 ${d(20)} #節目\n`),
         'Projects/引越し貯金.md': f(`---\ncolor: "#1a9e5c"\ntags: [お金]\ntarget: 400000\nsaved: 170000\ndue: ${d(170)}\n---\n引越しのための貯金。\n\n## タスク\n- [ ] 毎月の積立額を決める 📅 ${d(9)}\n- [ ] 貯金 20万円\n- [ ] 引越し 📅 ${d(190)} #節目\n`),
-        ...Object.fromEntries(Array.from({ length: 24 }, (_, j) => j + 1).filter(j => j % 5 !== 2).map(j => [`${d(-j).replace(/-/g, '/')}/気分.md`, f(`---\ntags: [日誌]\nexercise: ${j % 3 ? 1 : 0}\n読書: ${j % 4 === 1 ? 0 : 1}\n水: ${j % 7 === 3 ? 0 : 1}\n---\n## メモ\n- 気分 ${[4, 3, 5, 3, 2, 4, 4, 3][j % 8]}/5 ${['よく眠れた', '', '筋トレのあと すっきり', '', '寝不足', '散歩した', '', '仕事が多い'][j % 8]}\n- 頭痛：${j % 6 === 4 ? 'あり' : 'なし'}（気圧の下がり ${j % 6 === 4 ? 2.1 : (j % 5) * 0.3}hPa・リスク ${j % 6 === 4 ? 42 : (j % 5) * 6}）\n`)])),
+        ...Object.fromEntries(Array.from({ length: 24 }, (_, j) => j + 1).filter(j => j % 5 !== 2).map(j => [`${d(-j).replace(/-/g, '/')}/気分.md`, f(`---\ntags: [日誌]\nexercise: ${j % 3 ? 1 : 0}\n読書: ${j % 4 === 1 ? 0 : 1}\n水: ${j % 7 === 3 ? 0 : 1}\n---\n## メモ\n- 気分 ${[4, 3, 5, 3, 2, 4, 4, 3][j % 8]}/5 ${['よく眠れた', '', '筋トレのあと すっきり', '', '寝不足', '散歩した', '', '仕事が多い'][j % 8]}\n- 頭痛：${j % 6 === 4 ? 'あり' : 'なし'}（${j % 6 === 4 ? `強さ ${['軽い', 'ふつう', '強い'][j % 3]}・${j % 12 === 4 ? '薬 効いた・' : j % 12 === 10 ? '薬 効かなかった・' : ''}` : ''}気圧の下がり ${j % 6 === 4 ? 2.1 : (j % 5) * 0.3}hPa・リスク ${j % 6 === 4 ? 42 : (j % 5) * 6}）\n`)])),
         'Notes/毎日確認.md': f(`---\ntags: [習慣]\n---\n# 毎日確認\n\nMD Workstation の「毎日確認」のタブで使う項目です。\n\n## 項目\n\n| 項目 | アイコン | 色 | 曜日 | プロパティ | 休みの日 | 始めた日 |\n|---|---|---|---|---|---|---|\n| 運動 | dumbbell | #00c230 | 毎日 | exercise | 休む | ${d(-40)} |\n| 読書 | book-open | #005cff | 毎日 | 読書 | 続ける | ${d(-40)} |\n| 水を2L | glass-water | #1fb8cc | 平日 | 水 | 休む | ${d(-40)} |\n\n## 休みの日\n\n- ${d(-9)} 有給\n`),
         'Projects/減量.md': f(`---\ncolor: "#ff7a1a"\ntags: [筋トレ]\ngoal_weight: 67\ngoal_due: ${d(110)}\n---\n筋肉を落とさずに、体脂肪を落とす。\n\n## タスク\n- [ ] 毎朝体重をはかってデイリーに書く\n`),
         'Spring Boot メモ.md': f(`---\nproject: 研修\ntags: [java, spring]\n---\n## よく使うアノテーション\n- \`@RestController\` … JSON を返す\n- \`@Transactional\` … まとめてコミット／ロールバック\n\n## 予定\n### ${d(5)}\n- 13:00 Spring 勉強会（社内）\n- [ ] 勉強会の資料を準備 #仕事\n\n> [!tip] ==大事==\n> Bean のスコープは基本シングルトン\n`),
@@ -3514,6 +3514,13 @@
         const pd = (m[2] || '').match(/下がり[^\d]*(\d+(?:\.\d+)?)\s*hPa/), rk = (m[2] || '').match(/リスク[^\d]*(\d+)/);
         if (pd) o.pdrop = +pd[1];
         if (rk) o.risk = +rk[1];
+        // 強さ・始まった時刻・薬（頭痛予測アプリの新しい版が書く：強さ ふつう・14:00から・薬 効いた）
+        if (m[1] === 'あり') {
+          const lv = (m[2] || '').match(/強さ[ \t　]*(軽い|ふつう|強い)/), at = (m[2] || '').match(/(\d{1,2}:\d{2})から/), md2 = (m[2] || '').match(/薬[ \t　]*(効いた|効かなかった|飲んだ)|薬なし/);
+          if (lv) o.headLv = { '軽い': 1, 'ふつう': 2, '強い': 3 }[lv[1]];
+          if (at) o.headAt = at[1].padStart(5, '0');
+          if (md2) o.med = md2[1] === '効いた' ? 'ok' : md2[1] === '効かなかった' ? 'ng' : md2[1] === '飲んだ' ? 'took' : 'none';
+        }
         days.set(d, o);
       }
       // 気分：- 気分 4/5 ひとこと（1日に何回でも。その日の数字は平均）
@@ -4088,7 +4095,7 @@
   // 頭痛予測アプリ（healthalert）の「Cmd 連携」が、その日のデイリーノートの「メモ」に - 頭痛：あり／なし と書く
   function headCard(H, range) {
     const c = el('div', 'fCard hdCard');
-    c.append(el('h3', '', '頭痛'), el('p', 'fSub', '頭痛予測アプリの記録（デイリーノートの「- 頭痛：あり／なし」）。赤：あり・緑：なし・灰色：記録なし'));
+    c.append(el('h3', '', '頭痛'), el('p', 'fSub', '頭痛予測アプリの記録（デイリーノートの「- 頭痛：あり／なし」）。赤：あり（濃いほど強い）・緑：なし・灰色：記録なし'));
     const byDate = new Map(H.days.map(d => [d.date, d]));
     const inR = range.map(k => byDate.get(k)).filter(d => d && d.head != null);
     if (!inR.length) {
@@ -4099,7 +4106,7 @@
     const strip = el('div', 'hdStrip');
     for (const k of range) {
       const d = byDate.get(k), v = d?.head;
-      const cell = v == null ? el('i', 'none') : btn(v ? 'yes' : 'no', [], () => openNote(d.headPath), `${md(k)} 頭痛${v ? 'あり' : 'なし'}（ノートを開く）`);
+      const cell = v == null ? el('i', 'none') : btn(v ? `yes lv${d.headLv || 0}` : 'no', [], () => openNote(d.headPath), `${md(k)} ${v ? headText(d) : '頭痛なし'}（ノートを開く）`);
       if (v == null) cell.title = `${md(k)} 記録なし`;
       strip.append(cell);
     }
@@ -4113,6 +4120,21 @@
     box('あった割合', `${Math.round(yes.length / inR.length * 100)}%`);
     box('最後の頭痛', last ? md(last.date) : 'なし');
     c.append(mini);
+    // 強さと薬（この期間）
+    const lvN = l => yes.filter(d => d.headLv === l).length;
+    const took = yes.filter(d => d.med && d.med !== 'none'), ok = took.filter(d => d.med === 'ok').length, ng = took.filter(d => d.med === 'ng').length;
+    if (yes.some(d => d.headLv || d.med)) {
+      const sm = el('div', 'hdMed');
+      const lvRow = el('div', 'hdLv');
+      [[1, '軽い'], [2, 'ふつう'], [3, '強い']].forEach(([l, t]) => { const s2 = el('span', 'lv' + l); s2.append(el('i'), `${t} ${lvN(l)}日`); lvRow.append(s2); });
+      const none = yes.filter(d => !d.headLv).length;
+      if (none) lvRow.append(el('span', 'na', `強さの記録なし ${none}日`));
+      sm.append(el('p', 'hLbl', '強さと薬（この期間）'), lvRow);
+      sm.append(el('p', 'fSub', took.length
+        ? `薬を飲んだ ${took.length}日のうち、効いた ${ok}日・効かなかった ${ng}日${ok + ng ? `（効いた割合 ${Math.round(ok / (ok + ng) * 100)}%）` : ''}`
+        : '薬を飲んだ記録はありません'));
+      c.append(sm);
+    }
     // くらべてみる（頭痛ありの日 と なしの日）
     const all = H.days.filter(d => d.head != null);
     const cmp = (label, k, fmt) => {
@@ -4134,13 +4156,19 @@
       for (const d of recent) {
         const r = btn('fRec mdRec hdRec', [], () => openNote(d.headPath), 'ノートを開く');
         const ic = el('span', 'mdIc mdFace'); ic.innerHTML = icon('frown'); ic.style.setProperty('--c', '#ef4444');
-        const nm = el('span', 'fRn'); nm.append(el('b', '', '頭痛あり'), el('small', '', [md(d.date), d.sleep != null ? `睡眠 ${hm(d.sleep)}` : '', d.mood != null ? `気分 ${d.mood.toFixed(1)}` : ''].filter(Boolean).join('・')));
+        const nm = el('span', 'fRn'); nm.append(el('b', '', headText(d)), el('small', '', [md(d.date), d.sleep != null ? `睡眠 ${hm(d.sleep)}` : '', d.mood != null ? `気分 ${d.mood.toFixed(1)}` : ''].filter(Boolean).join('・')));
         r.append(ic, nm);
         list.append(r);
       }
       c.append(el('p', 'hLbl', '最近の頭痛'), list);
     }
     return c;
+  }
+
+  // 頭痛の日のひとこと（例：頭痛あり・強い・14:00から・薬 効いた）
+  function headText(d) {
+    const med = { ok: '薬 効いた', ng: '薬 効かなかった', took: '薬 飲んだ', none: '薬なし' }[d.med];
+    return ['頭痛あり', d.headLv && ['', '軽い', 'ふつう', '強い'][d.headLv], d.headAt && `${d.headAt}から`, med].filter(Boolean).join('・');
   }
 
   // 要因・トリガー分析（AI は使わない。頭痛を記録した全部の日で、条件の日とほかの日の頭痛の割合をくらべる）
@@ -5516,7 +5544,7 @@
       }
       sb.append(sideTitle('読むもの・書き方'));
       const h = el('div', 'navCard fHelp');
-      h.innerHTML = '<p>体重はデイリーノートの「メモ」に <code>- 体重 70.5kg</code>（体脂肪は <code>- 体脂肪 18%</code>）</p><p>気分は <code>- 気分 4/5 ひとこと</code>（1〜5。TEDDY に頼んでも同じ形で入ります）</p><p>頭痛は <code>- 頭痛：あり</code>／<code>- 頭痛：なし</code>（頭痛予測アプリの Cmd 連携が書きます）</p><p>睡眠・歩数・心拍は iPhone のヘルスケア（<code>Data/health/health.csv</code>）、筋トレは筋トレメモ（<code>Data/kintore/sets.csv</code>）から読みます</p><p>目標：ノートの先頭に <code>goal_weight: 67</code>・<code>goal_due: 2027-02-28</code>（本文の「目標：67kg（2027-02-28）」も読みます）</p>';
+      h.innerHTML = '<p>体重はデイリーノートの「メモ」に <code>- 体重 70.5kg</code>（体脂肪は <code>- 体脂肪 18%</code>）</p><p>気分は <code>- 気分 4/5 ひとこと</code>（1〜5。TEDDY に頼んでも同じ形で入ります）</p><p>頭痛は <code>- 頭痛：あり</code>／<code>- 頭痛：なし</code>（頭痛予測アプリの Cmd 連携が書きます。かっこの中の強さ・薬も読みます）</p><p>睡眠・歩数・心拍は iPhone のヘルスケア（<code>Data/health/health.csv</code>）、筋トレは筋トレメモ（<code>Data/kintore/sets.csv</code>）から読みます</p><p>目標：ノートの先頭に <code>goal_weight: 67</code>・<code>goal_due: 2027-02-28</code>（本文の「目標：67kg（2027-02-28）」も読みます）</p>';
       sb.append(h);
     } else if (tab === 'graph') {
       sb.append(sideTitle('カテゴリ'));

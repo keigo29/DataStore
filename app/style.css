@@ -1383,6 +1383,12 @@ button.fRec { cursor: pointer; } button.fRec:hover { background: color-mix(in sr
 .hdStrip button:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
 .hdAx { display: flex; justify-content: space-between; margin: 4px 0 6px; font-size: 10px; color: var(--f-sub); font-variant-numeric: tabular-nums; }
 .hdCard .hMini { margin-bottom: 4px; }
+.hdStrip .yes.lv1 { opacity: .5; } .hdStrip .yes.lv2 { opacity: .78; } .hdStrip .yes.lv3 { opacity: 1; box-shadow: 0 0 6px #ef4444; }
+.hdMed { margin-top: 4px; }
+.hdLv { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.hdLv span { display: inline-flex; align-items: center; gap: 6px; }
+.hdLv i { width: 10px; height: 10px; border-radius: 50%; background: #ef4444; }
+.hdLv .lv1 i { opacity: .5; } .hdLv .lv2 i { opacity: .78; } .hdLv .na { color: var(--f-sub); }
 .hdFs { margin-top: 6px; }
 .hdF { display: grid; gap: 3px; padding: 10px 2px; border-top: 1px solid var(--f-line); font-size: 13px; }
 .hdF small { color: var(--f-sub); font-size: 12px; font-variant-numeric: tabular-nums; }
