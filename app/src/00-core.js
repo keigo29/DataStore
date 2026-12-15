@@ -186,7 +186,7 @@
         'Spring Boot メモ.md': f(`---\nproject: 研修\ntags: [java, spring]\n---\n## よく使うアノテーション\n- \`@RestController\` … JSON を返す\n- \`@Transactional\` … まとめてコミット／ロールバック\n\n## 予定\n### ${d(5)}\n- 13:00 Spring 勉強会（社内）\n- [ ] 勉強会の資料を準備 #仕事\n\n> [!tip] ==大事==\n> Bean のスコープは基本シングルトン\n`),
       },
       dailyJson: JSON.stringify({ folder: '', format: 'YYYY/MM/DD/[デイリー]' }),
-      cfg: { 'Data/kakei.json': demoKakei(t), ...demoHealth(t) },
+      cfg: { 'Data/kakei.json': demoKakei(t), ...demoHealth(t), 'Data/bodycomp.json': demoBodyComp(t) },
     };
   }
   // お試しの家計データ（家計アプリのバックアップと同じ形）
@@ -208,6 +208,16 @@
       if (rnd() < .05) add('expense', Math.round((2000 + rnd() * 5000) / 10) * 10, k, 'hobby', 'a2', '本・ゲーム');
     }
     return JSON.stringify({ version: 1, settings: { budget: 120000 }, accounts: [{ id: 'a1', name: '楽天銀行', type: 'bank', initial: 120000, order: 1 }, { id: 'a2', name: 'PayPay銀行', type: 'bank', initial: 30000, order: 2 }], txs });
+  }
+
+  // お試しの体組成（Data/bodycomp.json と同じ形。数字は作りもの）
+  function demoBodyComp(t) {
+    const rec = (date, w, fat, mus) => ({ date, time: '18:00', device: '体組成計（見本）', age: 25, height_cm: 172, weight_kg: w, body_fat_pct: fat, fat_mass_kg: +(w * fat / 100).toFixed(1), lean_mass_kg: +(w * (1 - fat / 100)).toFixed(1), muscle_mass_kg: mus, body_water_kg: 41.5, bone_mass_kg: 3.0, bmi: +(w / 1.72 / 1.72).toFixed(1), athlete_index: 80, bmr_kcal: 1650, visceral_fat_level: 6, limb_skeletal_muscle_kg: 27.5,
+      muscle_by_part: { trunk_kg: 27.0, left_arm_kg: 2.9, right_arm_kg: 3.0, left_leg_kg: 10.8, right_leg_kg: 10.9 }, muscle_score_by_part: { trunk: 0, left_arm: 1, right_arm: 1, left_leg: 1, right_leg: 1 },
+      fat_by_part: { trunk_pct: 16.0, trunk_kg: 5.2, left_arm_pct: 14.0, left_arm_kg: 0.5, right_arm_pct: 13.5, right_arm_kg: 0.5, left_leg_pct: 17.0, left_leg_kg: 2.3, right_leg_pct: 17.0, right_leg_kg: 2.3 }, fat_score_by_part: { trunk: -1, left_arm: -1, right_arm: -1, left_leg: -1, right_leg: -1 },
+      leg_muscle_score: 105, mm_h2: 18.1, smi: 9.1, mm_bw: 0.79, asm_bw: 0.39,
+      standard_ranges: { weight_kg: [54.7, 73.6], body_fat_pct: [11.0, 21.9], fat_mass_kg: [7.3, 16.5], muscle_mass_kg: [48.5, 57.0], bone_mass_kg: [2.4, 3.1] }, body_type: '標準' });
+    return JSON.stringify({ version: 1, records: [rec(addDays(t, -30), 70.8, 16.4, 55.6), rec(addDays(t, -3), 70.1, 15.6, 55.9)] });
   }
 
   // お試しの体の記録（ヘルスケアの CSV・筋トレメモの CSV と同じ形）
@@ -310,7 +320,7 @@
     S = { files: next, dailyJson: cfgFiles['daily-notes.json'] || null, cfg: cfgFiles, bins, dirs: [...new Set([...dirs, ...(S.dirs || []).filter(d => Bridge.virtualDir(d))])], isVault, syncedAt: Date.now(), error: null };
     if (tree.truncated) toast('ファイルが多すぎて、一部しか読めていません', 'warn');
   }
-  const DATA_FILES = ['Data/kakei.json', 'Data/health/health.csv', 'Data/health/sleep.csv', 'Data/kintore/sets.csv'];
+  const DATA_FILES = ['Data/kakei.json', 'Data/health/health.csv', 'Data/health/sleep.csv', 'Data/kintore/sets.csv', 'Data/bodycomp.json'];
   const fullPath = rel => ((cfg.prefix || '').replace(/^\/+|\/+$/g, '') ? cfg.prefix.replace(/^\/+|\/+$/g, '') + '/' : '') + rel;
   async function putFile(rel, text, sha, message) {
     if (desk) {
