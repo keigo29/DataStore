@@ -207,3 +207,29 @@ test('頭痛の強さと薬：頭痛予測アプリの行から読んで、ま�
   expect(errs).toEqual([]);
   await ctx.close();
 });
+
+test('体組成：Data/bodycomp.json を読んで、標準範囲・部位ごと・前回との差を出す', async ({ browser }) => {
+  const ctx = await browser.newContext(PC); const page = await ctx.newPage();
+  const rec = (date, w, fat, mus) => ({ date, time: '18:00', device: 'テスト機', weight_kg: w, body_fat_pct: fat, muscle_mass_kg: mus, bmr_kcal: 1600, visceral_fat_level: 4,
+    muscle_by_part: { trunk_kg: 25.0, left_arm_kg: 2.8, right_arm_kg: 2.9, left_leg_kg: 10.0, right_leg_kg: 10.1 }, muscle_score_by_part: { trunk: 0, left_arm: 1, right_arm: 1, left_leg: 2, right_leg: 2 },
+    fat_by_part: { trunk_pct: 15.0, trunk_kg: 5.0 }, fat_score_by_part: { trunk: -1 },
+    standard_ranges: { weight_kg: [55, 75], body_fat_pct: [11, 22], muscle_mass_kg: [48, 58] }, body_type: '見本の判定', note: '見本のメモ' });
+  await mockGitHub(ctx, { 'Inbox.md': '# Inbox\n', 'Data/bodycomp.json': JSON.stringify({ version: 1, records: [rec('2026-01-10', 66.0, 15.0, 52.0), rec('2026-01-01', 65.0, 16.0, 51.5)] }) });
+  const errs = watchErrors(page);
+  await openApp(page, { connect: true });
+  await page.waitForTimeout(800);
+  await openTab(page, 'health');
+  const c = page.locator('.bcCard');
+  await expect(c).toContainText('2回目の測定');
+  await expect(c.locator('.bcRow:has-text("体重")')).toContainText('66.0 kg +1.0');
+  await expect(c.locator('.bcRow:has-text("体脂肪率")')).toContainText('標準のまん中');
+  await expect(c.locator('.bcRow:has-text("体脂肪率")')).toContainText('−1.0');
+  await expect(c.locator('.bcParts')).toContainText('左脚');
+  await expect(c.locator('.bcParts')).toContainText('（+2）');
+  await expect(c.locator('.bcParts')).toContainText('15.0%・5.0kg（-1）');
+  await expect(c).toContainText('1,600kcal');
+  await expect(c).toContainText('見本のメモ');
+  await expect(c.locator('.bcTrend > div')).toHaveCount(3);
+  expect(errs).toEqual([]);
+  await ctx.close();
+});

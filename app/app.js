@@ -187,7 +187,7 @@
         'Spring Boot メモ.md': f(`---\nproject: 研修\ntags: [java, spring]\n---\n## よく使うアノテーション\n- \`@RestController\` … JSON を返す\n- \`@Transactional\` … まとめてコミット／ロールバック\n\n## 予定\n### ${d(5)}\n- 13:00 Spring 勉強会（社内）\n- [ ] 勉強会の資料を準備 #仕事\n\n> [!tip] ==大事==\n> Bean のスコープは基本シングルトン\n`),
       },
       dailyJson: JSON.stringify({ folder: '', format: 'YYYY/MM/DD/[デイリー]' }),
-      cfg: { 'Data/kakei.json': demoKakei(t), ...demoHealth(t) },
+      cfg: { 'Data/kakei.json': demoKakei(t), ...demoHealth(t), 'Data/bodycomp.json': demoBodyComp(t) },
     };
   }
   // お試しの家計データ（家計アプリのバックアップと同じ形）
@@ -209,6 +209,16 @@
       if (rnd() < .05) add('expense', Math.round((2000 + rnd() * 5000) / 10) * 10, k, 'hobby', 'a2', '本・ゲーム');
     }
     return JSON.stringify({ version: 1, settings: { budget: 120000 }, accounts: [{ id: 'a1', name: '楽天銀行', type: 'bank', initial: 120000, order: 1 }, { id: 'a2', name: 'PayPay銀行', type: 'bank', initial: 30000, order: 2 }], txs });
+  }
+
+  // お試しの体組成（Data/bodycomp.json と同じ形。数字は作りもの）
+  function demoBodyComp(t) {
+    const rec = (date, w, fat, mus) => ({ date, time: '18:00', device: '体組成計（見本）', age: 25, height_cm: 172, weight_kg: w, body_fat_pct: fat, fat_mass_kg: +(w * fat / 100).toFixed(1), lean_mass_kg: +(w * (1 - fat / 100)).toFixed(1), muscle_mass_kg: mus, body_water_kg: 41.5, bone_mass_kg: 3.0, bmi: +(w / 1.72 / 1.72).toFixed(1), athlete_index: 80, bmr_kcal: 1650, visceral_fat_level: 6, limb_skeletal_muscle_kg: 27.5,
+      muscle_by_part: { trunk_kg: 27.0, left_arm_kg: 2.9, right_arm_kg: 3.0, left_leg_kg: 10.8, right_leg_kg: 10.9 }, muscle_score_by_part: { trunk: 0, left_arm: 1, right_arm: 1, left_leg: 1, right_leg: 1 },
+      fat_by_part: { trunk_pct: 16.0, trunk_kg: 5.2, left_arm_pct: 14.0, left_arm_kg: 0.5, right_arm_pct: 13.5, right_arm_kg: 0.5, left_leg_pct: 17.0, left_leg_kg: 2.3, right_leg_pct: 17.0, right_leg_kg: 2.3 }, fat_score_by_part: { trunk: -1, left_arm: -1, right_arm: -1, left_leg: -1, right_leg: -1 },
+      leg_muscle_score: 105, mm_h2: 18.1, smi: 9.1, mm_bw: 0.79, asm_bw: 0.39,
+      standard_ranges: { weight_kg: [54.7, 73.6], body_fat_pct: [11.0, 21.9], fat_mass_kg: [7.3, 16.5], muscle_mass_kg: [48.5, 57.0], bone_mass_kg: [2.4, 3.1] }, body_type: '標準' });
+    return JSON.stringify({ version: 1, records: [rec(addDays(t, -30), 70.8, 16.4, 55.6), rec(addDays(t, -3), 70.1, 15.6, 55.9)] });
   }
 
   // お試しの体の記録（ヘルスケアの CSV・筋トレメモの CSV と同じ形）
@@ -311,7 +321,7 @@
     S = { files: next, dailyJson: cfgFiles['daily-notes.json'] || null, cfg: cfgFiles, bins, dirs: [...new Set([...dirs, ...(S.dirs || []).filter(d => Bridge.virtualDir(d))])], isVault, syncedAt: Date.now(), error: null };
     if (tree.truncated) toast('ファイルが多すぎて、一部しか読めていません', 'warn');
   }
-  const DATA_FILES = ['Data/kakei.json', 'Data/health/health.csv', 'Data/health/sleep.csv', 'Data/kintore/sets.csv'];
+  const DATA_FILES = ['Data/kakei.json', 'Data/health/health.csv', 'Data/health/sleep.csv', 'Data/kintore/sets.csv', 'Data/bodycomp.json'];
   const fullPath = rel => ((cfg.prefix || '').replace(/^\/+|\/+$/g, '') ? cfg.prefix.replace(/^\/+|\/+$/g, '') + '/' : '') + rel;
   async function putFile(rel, text, sha, message) {
     if (desk) {
@@ -3452,6 +3462,7 @@
   // ================= ヘルス（体重・睡眠・歩数・筋トレ） =================
   // 読むもの：
   //   Data/health/health.csv  … iPhone のヘルスケア（ショートカット → Cmd の Actions が作る）。date,weight_kg,body_fat_pct,sleep_min,steps,resting_hr,active_kcal
+  //   Data/bodycomp.json      … 体組成計（タニタ MC-780A など）の測定。{version:1, records:[{date, weight_kg, body_fat_pct, muscle_mass_kg, muscle_by_part, fat_by_part, standard_ranges …}]}
   //   Data/kintore/sets.csv   … 筋トレメモの全セット（date,start,session_id,exercise,muscle_group,kind,weight_kg,reps,e1rm_kg,volume_kg …）
   //   デイリーノートの「- 体重 70.5kg」「- 体脂肪 18%」の行（ヘルスケアにない日をうめる）
   //   デイリーノートの「- 頭痛：あり」「- 頭痛：なし」の行（頭痛予測アプリ healthalert が書く）
@@ -3658,7 +3669,9 @@
       const c = el('div', 'fCard fEmptyCard');
       c.append(el('h3', '', '体の記録がまだありません'));
       c.insertAdjacentHTML('beforeend', '<p class="fSub">デイリーノートに <code>- 体重 70.5kg</code> と書くか、上の「体重を書く」で入れます。iPhone のヘルスケアの数字は <code>Data/health/health.csv</code>、筋トレメモの記録は <code>Data/kintore/sets.csv</code> から読みます。</p>');
-      wrap.append(c); main.append(wrap); return;
+      wrap.append(c);
+      const bc0 = bodyCompCard(); if (bc0) wrap.append(bc0);
+      main.append(wrap); return;
     }
     const from = healthRange ? addDays(tk, -(healthRange - 1)) : (H.days[0]?.date || tk);
     const range = []; for (let k = from; k <= tk; k = addDays(k, 1)) range.push(k);
@@ -3735,6 +3748,9 @@
     row.append(side);
     wrap.append(row);
 
+    // 体組成（体組成計の測定）
+    const bc = bodyCompCard();
+    if (bc) wrap.append(bc);
     // 気分
     wrap.append(moodCard(H, range));
     // 頭痛
@@ -3791,6 +3807,109 @@
       wrap.append(lc2);
     }
     main.append(wrap);
+  }
+
+  // ---------- 体組成（Data/bodycomp.json） ----------
+  // 体組成計（タニタ MC-780A など）で測った数字。測るたびに records に1件足す
+  function bodyComp() {
+    const t = S.cfg?.['Data/bodycomp.json'];
+    if (!t) return [];
+    try {
+      const j = JSON.parse(t);
+      return (Array.isArray(j?.records) ? j.records : []).filter(r => r && /^\d{4}-\d{2}-\d{2}$/.test(r.date || '')).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
+    } catch { return []; }
+  }
+  const BC_PARTS = [['trunk', '体幹'], ['left_arm', '左腕'], ['right_arm', '右腕'], ['left_leg', '左脚'], ['right_leg', '右脚']];
+  const bcN = (v, d = 1) => (typeof v === 'number' && Number.isFinite(v) ? v.toLocaleString('ja-JP', { minimumFractionDigits: d, maximumFractionDigits: d }) : null);
+  const bcScore = v => (typeof v === 'number' ? (v > 0 ? '+' + v : String(v)) : '');
+  function bodyCompCard() {
+    const R = bodyComp();
+    if (!R.length) return null;
+    const r = R[R.length - 1], prev = R[R.length - 2], rg = r.standard_ranges || {};
+    const c = el('div', 'fCard bcCard');
+    const hd = el('div', 'fHead');
+    const tt = el('div'); tt.append(el('h3', '', '体組成'), el('p', 'fSub', [`${md(r.date)}${r.time ? ' ' + r.time : ''}`, r.device, R.length > 1 ? `${R.length}回目の測定` : ''].filter(Boolean).join('・')));
+    hd.append(tt);
+    const pn = Object.keys(S.files).find(p => nameOf(p) === '減量');
+    if (pn) hd.append(btn('btn small white', ['book-open', '減量'], () => openNote(pn)));
+    c.append(hd);
+
+    // 標準範囲つきの数字（棒の上の点が今の値。範囲の中の位置を文字でも出す）
+    const rows = [['体重', 'weight_kg', 'kg', 1], ['体脂肪率', 'body_fat_pct', '%', 1], ['脂肪量', 'fat_mass_kg', 'kg', 1], ['筋肉量', 'muscle_mass_kg', 'kg', 1], ['推定骨量', 'bone_mass_kg', 'kg', 1]];
+    const list = el('div', 'bcRanges');
+    for (const [l, k, u, d] of rows) {
+      const v = r[k]; if (typeof v !== 'number') continue;
+      const ra = Array.isArray(rg[k]) && rg[k].length === 2 ? rg[k] : null;
+      const row = el('div', 'bcRow');
+      const top = el('div', 'bcTop');
+      const nm = el('span', 'bcNm', l);
+      const val = el('b', '', `${bcN(v, d)} ${u}`);
+      if (prev && typeof prev[k] === 'number') { const df = v - prev[k]; val.append(el('small', '', ` ${df > 0 ? '+' : df < 0 ? '−' : '±'}${bcN(Math.abs(df), d)}`)); }
+      top.append(nm, val);
+      row.append(top);
+      if (ra) {
+        const [lo, hi] = ra, span = hi - lo, min = lo - span * 0.35, max = hi + span * 0.35;
+        const pos = x => Math.max(0, Math.min(100, (x - min) / (max - min) * 100));
+        const bar = el('div', 'bcBar');
+        const band = el('i', 'band'); band.style.left = pos(lo) + '%'; band.style.width = (pos(hi) - pos(lo)) + '%';
+        const dot = el('i', 'dot'); dot.style.left = pos(v) + '%';
+        bar.append(band, dot);
+        const where = v < lo ? '標準より低い' : v > hi ? '標準より高い' : (v - lo) / span < 1 / 3 ? '標準の下側' : (v - lo) / span > 2 / 3 ? '標準の上側' : '標準のまん中';
+        const sub = el('div', 'bcSub'); sub.append(el('span', v < lo || v > hi ? 'out' : '', where), el('span', '', `標準 ${bcN(lo, d)}〜${bcN(hi, d)}${u}`));
+        row.append(bar, sub);
+      }
+      list.append(row);
+    }
+    c.append(list);
+
+    // そのほかの数字
+    const mini = el('div', 'hMini bcMini');
+    const box = (l, v) => { if (v == null) return; const d = el('div'); d.append(el('small', '', l), el('b', '', v)); mini.append(d); };
+    const u = (v, unit, d = 1) => (bcN(v, d) == null ? null : bcN(v, d) + unit);
+    box('除脂肪量', u(r.lean_mass_kg, 'kg'));
+    box('体水分量', u(r.body_water_kg, 'kg'));
+    box('BMI', u(r.bmi, ''));
+    box('基礎代謝', u(r.bmr_kcal, 'kcal', 0));
+    box('内臓脂肪レベル', u(r.visceral_fat_level, '', 0));
+    box('アスリート指数', u(r.athlete_index, '', 0));
+    box('四肢骨格筋量', u(r.limb_skeletal_muscle_kg, 'kg'));
+    box('脚部筋肉量点数', u(r.leg_muscle_score, '点', 0));
+    box('SMI', u(r.smi, '', 2));
+    box('MM/H²', u(r.mm_h2, '', 2));
+    box('MM/BW', u(r.mm_bw, '', 2));
+    box('ASM/BW', u(r.asm_bw, '', 2));
+    if (mini.childElementCount) c.append(mini);
+
+    // 部位ごと（筋肉・体脂肪。かっこはタニタの評価 -4〜+4。0 が標準）
+    const mb = r.muscle_by_part || {}, fb = r.fat_by_part || {}, ms = r.muscle_score_by_part || {}, fs = r.fat_score_by_part || {};
+    if (BC_PARTS.some(([k]) => mb[k + '_kg'] != null || fb[k + '_pct'] != null)) {
+      const tb = el('div', 'bcParts');
+      tb.append(el('span', 'h', '部位'), el('span', 'h', '筋肉'), el('span', 'h', '体脂肪'));
+      for (const [k, l] of BC_PARTS) {
+        const m = mb[k + '_kg'], fp = fb[k + '_pct'], fk = fb[k + '_kg'];
+        const mc = el('span', 'v', m == null ? '—' : `${bcN(m)}kg`); if (ms[k] != null) mc.append(el('small', '', `（${bcScore(ms[k])}）`));
+        const fc = el('span', 'v', fp == null ? '—' : `${bcN(fp)}%${fk != null ? '・' + bcN(fk) + 'kg' : ''}`); if (fs[k] != null) fc.append(el('small', '', `（${bcScore(fs[k])}）`));
+        tb.append(el('span', 'p', l), mc, fc);
+      }
+      c.append(el('p', 'hLbl', '部位ごと（かっこは評価。0 が標準、＋は多い・−は少ない）'), tb);
+    }
+
+    // 判定とひとこと
+    if (r.body_type) c.append(el('p', 'hLbl', '体型判定'), el('p', 'bcTxt', r.body_type));
+    if (r.note) c.append(el('p', 'hLbl', 'メモ'), el('p', 'bcTxt', r.note));
+
+    // 2回以上測ったら流れ
+    if (R.length > 1) {
+      const tr = el('div', 'bcTrend');
+      for (const [l, k, col] of [['体重', 'weight_kg', HC.weight], ['体脂肪率', 'body_fat_pct', HC.goal], ['筋肉量', 'muscle_mass_kg', HC.lift]]) {
+        const vs = R.map(x => x[k]).filter(x => typeof x === 'number'); if (vs.length < 2) continue;
+        const d = el('div'); d.append(el('small', '', `${l}（${vs.length}回）`));
+        const sp = el('span', 'fCs'); sp.innerHTML = spark(vs, col, 90, 26, false); d.append(sp);
+        tr.append(d);
+      }
+      if (tr.childElementCount) c.append(el('p', 'hLbl', '測定ごとの流れ'), tr);
+    }
+    return c;
   }
 
   // 体重を今日のデイリーノートの「メモ」に書く（- 体重 70.5kg [[減量]]）

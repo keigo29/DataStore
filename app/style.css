@@ -1229,6 +1229,28 @@ button.fRec { cursor: pointer; } button.fRec:hover { background: color-mix(in sr
 @media (max-width: 699px) {
   .hW { height: 200px; }
 }
+/* 体組成（Data/bodycomp.json） */
+.bcRanges { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
+.bcTop { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.bcNm { font-size: 13.5px; font-weight: 500; }
+.bcTop b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bcTop b small { font-size: 12px; font-weight: 500; color: var(--f-sub); }
+.bcBar { position: relative; height: 8px; margin: 8px 0 4px; border-radius: 99px; background: var(--f-line); }
+.bcBar .band { position: absolute; top: 0; bottom: 0; border-radius: 99px; background: color-mix(in srgb, #22c55e 45%, var(--f-line)); }
+.bcBar .dot { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--f-card); border: 3px solid var(--f-text); }
+.bcSub { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--f-sub); font-variant-numeric: tabular-nums; }
+.bcSub .out { color: #f97316; font-weight: 600; }
+.bcMini { margin-top: 16px; }
+.bcParts { display: grid; grid-template-columns: auto 1fr 1fr; gap: 0 16px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.bcParts span { padding: 8px 0; border-bottom: 1px solid var(--f-line); }
+.bcParts .h { font-size: 11.5px; font-weight: 600; color: var(--f-sub); padding-top: 0; }
+.bcParts .p { font-weight: 500; }
+.bcParts small { font-size: 11.5px; color: var(--f-sub); }
+.bcTxt { margin: 0; font-size: 13.5px; line-height: 1.7; }
+.bcTrend { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.bcTrend div { display: flex; flex-direction: column; gap: 4px; }
+.bcTrend small { font-size: 11.5px; color: var(--f-sub); }
+.bcTrend .fCs { width: 100%; max-width: none; }
 /* ================= お金のカレンダー ================= */
 .mCal .fSub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; }
 .mLeg { display: inline-flex; align-items: center; gap: 5px; margin-right: 12px; font-weight: 600; }
