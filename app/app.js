@@ -3821,7 +3821,8 @@
   }
   const BC_PARTS = [['trunk', '体幹'], ['left_arm', '左腕'], ['right_arm', '右腕'], ['left_leg', '左脚'], ['right_leg', '右脚']];
   const bcN = (v, d = 1) => (typeof v === 'number' && Number.isFinite(v) ? v.toLocaleString('ja-JP', { minimumFractionDigits: d, maximumFractionDigits: d }) : null);
-  const bcScore = v => (typeof v === 'number' ? (v > 0 ? '+' + v : String(v)) : '');
+  const bcScore = v => (typeof v === 'number' ? (v > 0 ? '+' + v : String(v)) : String(v ?? ''));   // 数（タニタ -4〜+4）か文字（InBody の「標準」「低」など）
+  const bcKg = v => (typeof v === 'number' ? v.toLocaleString('ja-JP', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) : null);   // 3.65kg は 2けたのまま
   function bodyCompCard() {
     const R = bodyComp();
     if (!R.length) return null;
@@ -3844,7 +3845,9 @@
       const top = el('div', 'bcTop');
       const nm = el('span', 'bcNm', l);
       const val = el('b', '', `${bcN(v, d)} ${u}`);
-      if (prev && typeof prev[k] === 'number') { const df = v - prev[k]; val.append(el('small', '', ` ${df > 0 ? '+' : df < 0 ? '−' : '±'}${bcN(Math.abs(df), d)}`)); }
+      if (prev && typeof prev[k] === 'number' && (k === 'weight_kg' || (prev.device || '') === (r.device || ''))) {   // 機械がちがうと体脂肪・筋肉は測り方がちがうので、差は体重だけ
+        const df = v - prev[k]; val.append(el('small', '', ` ${df > 0 ? '+' : df < 0 ? '−' : '±'}${bcN(Math.abs(df), d)}`));
+      }
       top.append(nm, val);
       row.append(top);
       if (ra) {
@@ -3887,11 +3890,11 @@
       tb.append(el('span', 'h', '部位'), el('span', 'h', '筋肉'), el('span', 'h', '体脂肪'));
       for (const [k, l] of BC_PARTS) {
         const m = mb[k + '_kg'], fp = fb[k + '_pct'], fk = fb[k + '_kg'];
-        const mc = el('span', 'v', m == null ? '—' : `${bcN(m)}kg`); if (ms[k] != null) mc.append(el('small', '', `（${bcScore(ms[k])}）`));
-        const fc = el('span', 'v', fp == null ? '—' : `${bcN(fp)}%${fk != null ? '・' + bcN(fk) + 'kg' : ''}`); if (fs[k] != null) fc.append(el('small', '', `（${bcScore(fs[k])}）`));
+        const mc = el('span', 'v', m == null ? '—' : `${bcKg(m)}kg`); if (ms[k] != null) mc.append(el('small', '', `（${bcScore(ms[k])}）`));
+        const fc = el('span', 'v', [fp != null && `${bcN(fp)}%`, fk != null && `${bcKg(fk)}kg`].filter(Boolean).join('・') || '—'); if (fs[k] != null) fc.append(el('small', '', `（${bcScore(fs[k])}）`));
         tb.append(el('span', 'p', l), mc, fc);
       }
-      c.append(el('p', 'hLbl', '部位ごと（かっこは評価。0 が標準、＋は多い・−は少ない）'), tb);
+      c.append(el('p', 'hLbl', '部位ごと（かっこは評価。数のときは 0 が標準、＋は多い・−は少ない）'), tb);
     }
 
     // 判定とひとこと

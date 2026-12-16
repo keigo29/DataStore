@@ -233,3 +233,32 @@ test('体組成：Data/bodycomp.json を読んで、標準範囲・部位ごと�
   expect(errs).toEqual([]);
   await ctx.close();
 });
+
+test('体組成：評価が文字（InBody の「標準」「低」）・部位の脂肪が kg だけ・2けたの kg でも出す', async ({ browser }) => {
+  const ctx = await browser.newContext(PC); const page = await ctx.newPage();
+  await mockGitHub(ctx, { 'Inbox.md': '# Inbox\n', 'Data/bodycomp.json': JSON.stringify({ version: 1, records: [{ date: '2026-02-01', weight_kg: 66, muscle_by_part: { left_arm_kg: 3.65, trunk_kg: 28.6 }, muscle_score_by_part: { left_arm: '標準' }, fat_by_part: { left_arm_kg: 0.4 }, fat_score_by_part: { left_arm: '低' } }] }) });
+  const errs = watchErrors(page);
+  await openApp(page, { connect: true });
+  await page.waitForTimeout(800);
+  await openTab(page, 'health');
+  const t = page.locator('.bcCard .bcParts');
+  await expect(t).toContainText('3.65kg（標準）');
+  await expect(t).toContainText('28.6kg');
+  await expect(t).toContainText('0.4kg（低）');
+  expect(errs).toEqual([]);
+  await ctx.close();
+});
+
+test('体組成：機械がちがう前回とは、体重だけ差を出す', async ({ browser }) => {
+  const ctx = await browser.newContext(PC); const page = await ctx.newPage();
+  await mockGitHub(ctx, { 'Inbox.md': '# Inbox\n', 'Data/bodycomp.json': JSON.stringify({ version: 1, records: [
+    { date: '2026-01-01', device: '機械A', weight_kg: 70, muscle_mass_kg: 60 }, { date: '2026-02-01', device: '機械B', weight_kg: 68, muscle_mass_kg: 57 }] }) });
+  await openApp(page, { connect: true });
+  await page.waitForTimeout(800);
+  await openTab(page, 'health');
+  const c = page.locator('.bcCard');
+  await expect(c.locator('.bcRow:has-text("体重")')).toContainText('−2.0');
+  await expect(c.locator('.bcRow:has-text("筋肉量")')).toContainText('57.0 kg');
+  await expect(c.locator('.bcRow:has-text("筋肉量")')).not.toContainText('−3.0');
+  await ctx.close();
+});
