@@ -8,8 +8,14 @@ test.describe('PC', () => {
     const errs = watchErrors(page);
     await openApp(page); await openTab(page, 'cal');
     await page.click('.calSeg button:has-text("週")');
-    const col = await page.locator('.cgCol').nth(2).boundingBox(), body = await page.locator('.cgBody').boundingBox();
-    const x = col.x + 40, y = body.y + 120;
+    // 見本の予定は今日を基準に置かれるので、日によっては決まった列に予定がある。予定のない列を選ぶ
+    const body = await page.locator('.cgBody').boundingBox(), y = body.y + 120;
+    let x = null;
+    for (let i = 0; i < await page.locator('.cgCol').count() && x == null; i++) {
+      const col = await page.locator('.cgCol').nth(i).boundingBox(), cx = col.x + 40;
+      const free = await page.evaluate(([cx, y]) => [y, y + 50, y + 100].every(yy => !document.elementFromPoint(cx, yy)?.closest('.cgEv')), [cx, y]);
+      if (free) x = cx;
+    }
     await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x, y + 100, { steps: 5 }); await page.mouse.up();
     await expect(page.locator('#evBar')).toBeVisible();
     await page.keyboard.type('レビュー'); await page.keyboard.press('Enter');
