@@ -186,7 +186,7 @@
         'Spring Boot メモ.md': f(`---\nproject: 研修\ntags: [java, spring]\n---\n## よく使うアノテーション\n- \`@RestController\` … JSON を返す\n- \`@Transactional\` … まとめてコミット／ロールバック\n\n## 予定\n### ${d(5)}\n- 13:00 Spring 勉強会（社内）\n- [ ] 勉強会の資料を準備 #仕事\n\n> [!tip] ==大事==\n> Bean のスコープは基本シングルトン\n`),
       },
       dailyJson: JSON.stringify({ folder: '', format: 'YYYY/MM/DD/[デイリー]' }),
-      cfg: { 'Data/kakei.json': demoKakei(t), ...demoHealth(t), 'Data/bodycomp.json': demoBodyComp(t) },
+      cfg: { 'Data/kakei.json': demoKakei(t), ...demoHealth(t), 'Data/bodycomp.json': demoBodyComp(t), 'Data/checkup.json': demoCheckup(t) },
     };
   }
   // お試しの家計データ（家計アプリのバックアップと同じ形）
@@ -208,6 +208,17 @@
       if (rnd() < .05) add('expense', Math.round((2000 + rnd() * 5000) / 10) * 10, k, 'hobby', 'a2', '本・ゲーム');
     }
     return JSON.stringify({ version: 1, settings: { budget: 120000 }, accounts: [{ id: 'a1', name: '楽天銀行', type: 'bank', initial: 120000, order: 1 }, { id: 'a2', name: 'PayPay銀行', type: 'bank', initial: 30000, order: 2 }], txs });
+  }
+
+  // お試しの健康診断（Data/checkup.json と同じ形。数字は作りもの）
+  function demoCheckup(t) {
+    const g = (name, grade, items) => ({ name, grade, items });
+    const it = (name, value, unit, low, high, ref) => ({ name, value, unit, low, high, ref });
+    const rec = (date, ldl, a1c) => ({ date, kind: '一般健診', place: '見本クリニック', groups: [
+      g('糖代謝', a1c > 5.5 ? 'B' : 'A', [it('血糖', 90, 'mg/dL', 60, 99, '60〜99'), it('HbA1c（NGSP）', a1c, '%', null, 5.5, '〜5.5')]),
+      g('脂質代謝', ldl > 119 ? 'C' : 'A', [it('LDLコレステロール', ldl, 'mg/dL', 60, 119, '60〜119'), it('HDLコレステロール', 70, 'mg/dL', 40, null, '40〜'), it('中性脂肪', 95, 'mg/dL', 30, 149, '30〜149')]),
+      g('胸部X線', 'A', []) ] });
+    return JSON.stringify({ version: 1, records: [rec(addDays(t, -400), 128, 5.4), rec(addDays(t, -35), 136, 5.6)] });
   }
 
   // お試しの体組成（Data/bodycomp.json と同じ形。数字は作りもの）
@@ -320,7 +331,7 @@
     S = { files: next, dailyJson: cfgFiles['daily-notes.json'] || null, cfg: cfgFiles, bins, dirs: [...new Set([...dirs, ...(S.dirs || []).filter(d => Bridge.virtualDir(d))])], isVault, syncedAt: Date.now(), error: null };
     if (tree.truncated) toast('ファイルが多すぎて、一部しか読めていません', 'warn');
   }
-  const DATA_FILES = ['Data/kakei.json', 'Data/health/health.csv', 'Data/health/sleep.csv', 'Data/kintore/sets.csv', 'Data/bodycomp.json'];
+  const DATA_FILES = ['Data/kakei.json', 'Data/health/health.csv', 'Data/health/sleep.csv', 'Data/kintore/sets.csv', 'Data/bodycomp.json', 'Data/checkup.json'];
   const fullPath = rel => ((cfg.prefix || '').replace(/^\/+|\/+$/g, '') ? cfg.prefix.replace(/^\/+|\/+$/g, '') + '/' : '') + rel;
   async function putFile(rel, text, sha, message) {
     if (desk) {

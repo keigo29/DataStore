@@ -2,6 +2,7 @@
   // 読むもの：
   //   Data/health/health.csv  … iPhone のヘルスケア（ショートカット → Cmd の Actions が作る）。date,weight_kg,body_fat_pct,sleep_min,steps,resting_hr,active_kcal
   //   Data/bodycomp.json      … 体組成計（タニタ MC-780A など）の測定。{version:1, records:[{date, weight_kg, body_fat_pct, muscle_mass_kg, muscle_by_part, fat_by_part, standard_ranges …}]}
+  //   Data/checkup.json       … 健康診断の結果。{version:1, records:[{date, kind, place, groups:[{name, grade, items:[{name, value, unit, low, high, ref, text}]}]}]}
   //   Data/kintore/sets.csv   … 筋トレメモの全セット（date,start,session_id,exercise,muscle_group,kind,weight_kg,reps,e1rm_kg,volume_kg …）
   //   デイリーノートの「- 体重 70.5kg」「- 体脂肪 18%」の行（ヘルスケアにない日をうめる）
   //   デイリーノートの「- 頭痛：あり」「- 頭痛：なし」の行（頭痛予測アプリ healthalert が書く）
@@ -210,6 +211,7 @@
       c.insertAdjacentHTML('beforeend', '<p class="fSub">デイリーノートに <code>- 体重 70.5kg</code> と書くか、上の「体重を書く」で入れます。iPhone のヘルスケアの数字は <code>Data/health/health.csv</code>、筋トレメモの記録は <code>Data/kintore/sets.csv</code> から読みます。</p>');
       wrap.append(c);
       const bc0 = bodyCompCard(); if (bc0) wrap.append(bc0);
+      const ck0 = checkupCard(); if (ck0) wrap.append(ck0);
       main.append(wrap); return;
     }
     const from = healthRange ? addDays(tk, -(healthRange - 1)) : (H.days[0]?.date || tk);
@@ -290,6 +292,9 @@
     // 体組成（体組成計の測定）
     const bc = bodyCompCard();
     if (bc) wrap.append(bc);
+    // 健康診断
+    const ck = checkupCard();
+    if (ck) wrap.append(ck);
     // 気分
     wrap.append(moodCard(H, range));
     // 頭痛
@@ -451,6 +456,87 @@
       }
       if (tr.childElementCount) c.append(el('p', 'hLbl', '測定ごとの流れ'), tr);
     }
+    return c;
+  }
+
+  // ---------- 健康診断（Data/checkup.json） ----------
+  // 健診のたびに records に1件足す。項目は区分（groups）ごと。low・high があれば基準とくらべる
+  function checkups() {
+    const t = S.cfg?.['Data/checkup.json'];
+    if (!t) return [];
+    try {
+      const j = JSON.parse(t);
+      return (Array.isArray(j?.records) ? j.records : []).filter(r => r && /^\d{4}-\d{2}-\d{2}$/.test(r.date || '') && Array.isArray(r.groups)).sort((a, b) => a.date.localeCompare(b.date));
+    } catch { return []; }
+  }
+  // 判定（A〜E）。色だけで伝えないので、文字とアイコンもつける
+  const CK_GRADE = { A: ['異常なし', '#22c55e', 'circle-check'], B: ['軽い所見', '#eab308', 'info'], C: ['経過観察', '#f97316', 'eye'], D: ['要受診', '#ef4444', 'triangle-alert'], E: ['治療中', '#8b5cf6', 'activity'] };
+  const ckState = it => (typeof it.value !== 'number' ? null : it.high != null && it.value > it.high ? 'high' : it.low != null && it.value < it.low ? 'low' : 'ok');
+  // けた数は基準の書き方にそろえる（0.90・89.0 のように、紙の通りに）
+  const ckDigits = it => Math.max(0, ...String(it.ref || '').match(/\d+(?:\.\d+)?/g)?.map(x => (x.split('.')[1] || '').length) || [0]);
+  const ckNum = (v, d = 0) => (typeof v === 'number' ? v.toLocaleString('ja-JP', { minimumFractionDigits: d, maximumFractionDigits: Math.max(d, 2) }) : '');
+  function checkupCard() {
+    const R = checkups();
+    if (!R.length) return null;
+    const r = R[R.length - 1], prev = R[R.length - 2];
+    const prevVal = (g, n) => prev?.groups?.find(x => x.name === g)?.items?.find(x => x.name === n)?.value;
+    const c = el('div', 'fCard ckCard');
+    const hd = el('div', 'fHead');
+    const tt = el('div'); tt.append(el('h3', '', '健康診断'), el('p', 'fSub', [md(r.date), r.kind, r.place, R.length > 1 ? `${R.length}回目` : ''].filter(Boolean).join('・')));
+    hd.append(tt);
+    const nn = Object.keys(S.files).find(p => nameOf(p) === '健康診断');
+    if (nn) hd.append(btn('btn small white', ['book-open', '健康診断'], () => openNote(nn)));
+    c.append(hd);
+    // 基準から外れた数
+    const all = r.groups.flatMap(g => (g.items || []).map(it => ckState(it))).filter(Boolean), out = all.filter(x => x !== 'ok').length;
+    const sum = el('div', 'ckSum');
+    const s1 = el('span', out ? 'warn' : 'ok'); s1.innerHTML = icon(out ? 'triangle-alert' : 'circle-check'); s1.append(out ? `基準から外れた項目 ${out}つ（${all.length}項目中）` : `すべて基準の中（${all.length}項目）`);
+    sum.append(s1); c.append(sum);
+    // 区分ごと
+    const list = el('div', 'ckGroups');
+    for (const g of r.groups) {
+      const sec = el('div', 'ckGroup');
+      const gh = el('div', 'ckGh');
+      gh.append(el('b', '', g.name));
+      if (g.grade) {
+        const gd = CK_GRADE[String(g.grade).toUpperCase()] || ['', '#9ca3af', 'circle'];
+        const bd = el('span', 'ckGrade'); bd.style.setProperty('--g', gd[1]); bd.innerHTML = icon(gd[2]); bd.append(el('b', '', String(g.grade)), gd[0] ? ' ' + gd[0] : '');
+        gh.append(bd);
+      }
+      sec.append(gh);
+      const items = g.items || [];
+      if (!items.length) sec.append(el('p', 'fSub ckNone', '項目の記録なし（判定だけ）'));
+      for (const it of items) {
+        const st = ckState(it);
+        const row = el('div', 'ckRow' + (st && st !== 'ok' ? ' out' : ''));
+        const top = el('div', 'ckTop');
+        const val = el('b', '', it.text != null && typeof it.value !== 'number' ? it.text : `${ckNum(it.value, ckDigits(it))}${it.unit ? (it.unit === '%' ? '' : ' ') + it.unit : ''}`);
+        const pv = prevVal(g.name, it.name);
+        if (typeof pv === 'number' && typeof it.value === 'number') { const df = it.value - pv; val.append(el('small', '', ` 前回から ${df > 0 ? '+' : df < 0 ? '−' : '±'}${ckNum(Math.abs(df), ckDigits(it))}`)); }
+        top.append(el('span', 'ckNm', it.name), val);
+        row.append(top);
+        if (typeof it.value === 'number' && (it.low != null || it.high != null)) {
+          // 棒：基準の帯（緑）と今の値（点）。片側だけの基準は、反対側をほどよく広げる
+          const lo = it.low ?? Math.min(it.value, it.high) * 0.5, hi = it.high ?? Math.max(it.value, it.low) * 1.6;
+          const span = hi - lo || 1, min = Math.min(lo - span * 0.4, it.value - span * 0.15), max = Math.max(hi + span * 0.4, it.value + span * 0.15);
+          const pos = x => Math.max(0, Math.min(100, (x - min) / (max - min) * 100));
+          const bar = el('div', 'bcBar');
+          const band = el('i', 'band'); band.style.left = (it.low != null ? pos(lo) : 0) + '%'; band.style.width = ((it.high != null ? pos(hi) : 100) - (it.low != null ? pos(lo) : 0)) + '%';
+          const dot = el('i', 'dot' + (st !== 'ok' ? ' out' : '')); dot.style.left = pos(it.value) + '%';
+          bar.append(band, dot); row.append(bar);
+        }
+        const sub = el('div', 'bcSub');
+        const tag = el('span', st === 'high' || st === 'low' ? 'out' : '');
+        if (st === 'high' || st === 'low') { tag.innerHTML = icon(st === 'high' ? 'arrow-up' : 'arrow-down'); tag.append(st === 'high' ? '基準より高い' : '基準より低い'); }
+        else tag.append(st === 'ok' ? '基準の中' : '');
+        sub.append(tag, el('span', '', it.ref ? `基準 ${it.ref}` : ''));
+        row.append(sub);
+        sec.append(row);
+      }
+      list.append(sec);
+    }
+    c.append(list);
+    if (r.note) c.append(el('p', 'hLbl', 'メモ'), el('p', 'bcTxt', r.note));
     return c;
   }
 
