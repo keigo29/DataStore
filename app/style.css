@@ -1251,6 +1251,27 @@ button.fRec { cursor: pointer; } button.fRec:hover { background: color-mix(in sr
 .bcTrend div { display: flex; flex-direction: column; gap: 4px; }
 .bcTrend small { font-size: 11.5px; color: var(--f-sub); }
 .bcTrend .fCs { width: 100%; max-width: none; }
+.bcBar .dot.out { border-color: #f97316; }
+/* 健康診断（Data/checkup.json） */
+.ckSum { margin-top: 16px; }
+.ckSum span { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; padding: 8px 12px; border-radius: 12px; }
+.ckSum span.ok { background: color-mix(in srgb, #22c55e 14%, transparent); color: #15803d; }
+.ckSum span.warn { background: color-mix(in srgb, #f97316 14%, transparent); color: #c2410c; }
+:root[data-theme="dark"] .ckSum span.ok { color: #4ade80; } :root[data-theme="dark"] .ckSum span.warn { color: #fb923c; }
+.ckSum svg, .ckGrade svg, .bcSub .out svg { width: 16px; height: 16px; flex-shrink: 0; }
+.ckGroups { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 16px; }
+.ckGroup { display: flex; flex-direction: column; gap: 16px; padding: 16px; border: 1px solid var(--f-line); border-radius: 16px; }
+.ckGh { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ckGh > b { font-size: 15px; font-weight: 600; }
+.ckGrade { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--g); padding: 4px 8px; border-radius: 99px; background: color-mix(in srgb, var(--g) 14%, transparent); }
+.ckGrade b { font-size: 14px; }
+.ckNone { margin: 0; }
+.ckTop { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ckNm { font-size: 13.5px; font-weight: 500; }
+.ckTop b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ckTop b small { font-size: 11.5px; font-weight: 500; color: var(--f-sub); }
+.ckRow.out .ckTop b { color: #c2410c; } :root[data-theme="dark"] .ckRow.out .ckTop b { color: #fb923c; }
+.bcSub .out { display: inline-flex; align-items: center; gap: 4px; }
 /* ================= お金のカレンダー ================= */
 .mCal .fSub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; }
 .mLeg { display: inline-flex; align-items: center; gap: 5px; margin-right: 12px; font-weight: 600; }

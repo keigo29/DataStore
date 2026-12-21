@@ -262,3 +262,27 @@ test('体組成：機械がちがう前回とは、体重だけ差を出す', as
   await expect(c.locator('.bcRow:has-text("筋肉量")')).not.toContainText('−3.0');
   await ctx.close();
 });
+
+test('健康診断：Data/checkup.json を読んで、判定・基準から外れた項目・前回との差を出す', async ({ browser }) => {
+  const ctx = await browser.newContext(PC); const page = await ctx.newPage();
+  const rec = (date, ldl) => ({ date, kind: '一般健診', groups: [
+    { name: '脂質代謝', grade: 'C', items: [{ name: 'LDLコレステロール', value: ldl, unit: 'mg/dL', low: 60, high: 119, ref: '60〜119' }, { name: 'HDLコレステロール', value: 70, unit: 'mg/dL', low: 40, ref: '40〜' }] },
+    { name: '糖代謝', grade: 'A', items: [{ name: '尿糖', text: '−', ref: '−' }] },
+    { name: '胸部X線', grade: 'A', items: [] }] });
+  await mockGitHub(ctx, { 'Inbox.md': '# Inbox\n', 'Data/checkup.json': JSON.stringify({ version: 1, records: [rec('2026-03-01', 150), rec('2025-03-01', 140)] }) });
+  const errs = watchErrors(page);
+  await openApp(page, { connect: true });
+  await page.waitForTimeout(800);
+  await openTab(page, 'health');
+  const c = page.locator('.ckCard');
+  await expect(c).toContainText('2回目');
+  await expect(c.locator('.ckSum')).toContainText('基準から外れた項目 1つ（2項目中）');
+  await expect(c.locator('.ckGroup:has-text("脂質代謝") .ckGrade')).toContainText('C 経過観察');
+  await expect(c.locator('.ckRow:has-text("LDL")')).toContainText('前回から +10');
+  await expect(c.locator('.ckRow:has-text("LDL")')).toContainText('基準より高い');
+  await expect(c.locator('.ckRow:has-text("HDL")')).toContainText('基準の中');
+  await expect(c.locator('.ckRow:has-text("尿糖")')).toContainText('−');
+  await expect(c.locator('.ckGroup:has-text("胸部X線")')).toContainText('判定だけ');
+  expect(errs).toEqual([]);
+  await ctx.close();
+});
