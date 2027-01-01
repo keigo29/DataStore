@@ -1878,3 +1878,54 @@ dialog.wide { width: min(560px, calc(100vw - 40px)); }
 .cmBar.late { border-color: #ef4444; box-shadow: none; }
 .cmBar.done { opacity: 1; background: color-mix(in srgb, var(--c) 4%, transparent); border-color: color-mix(in srgb, var(--c) 18%, transparent); color: color-mix(in srgb, var(--c) 45%, var(--sub)); }
 .cmLegend .lbar::before { background: color-mix(in srgb, var(--ev) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ev) 40%, transparent); }
+
+/* ---------- 資産運用（株の予測） ---------- */
+.ivTag { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; background: var(--soft); color: var(--sub); }
+.ivTag .lc { width: 14px; height: 14px; }
+.ivTag.up { background: var(--ok-soft); color: var(--ok-text); }
+.ivTag.down { background: var(--danger-soft); color: var(--danger); }
+.ivMode button, .ivRange button { min-height: 32px; }
+html.wide .fKpis.ivStocks { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.ivStock { display: flex; flex-direction: column; align-items: flex-start; min-height: 0; font: inherit; text-align: left; cursor: pointer; }
+.ivStock .nm { max-width: 100%; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ivStock .fVal { margin-top: 8px; font-size: 21px; white-space: nowrap; }
+.ivStock .fVal small { font-size: 12px; }
+.ivStock .fDelta { margin: 2px 0 10px; font-variant-numeric: tabular-nums; }
+.ivStock.on { border-color: var(--f-text); box-shadow: inset 0 0 0 1px var(--f-text); }
+.ivWarn { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 14px; background: var(--warn-soft); color: var(--warn); font-size: 13px; font-weight: 600; }
+.ivWarn .lc { width: 18px; height: 18px; flex-shrink: 0; }
+.ivRange { margin-top: 12px; }
+.iv .ivChart { height: 230px; margin-left: 46px; margin-top: 20px; }
+.ivChart .hAxis { left: -54px; width: 48px; }
+.ivChart path { fill: none; stroke-width: 1.5; }
+.ivChart .ivLine { stroke: var(--f-text); stroke-width: 2; stroke-linejoin: round; }
+.ivChart .ivAvg { stroke: #0090ff; }
+.ivChart .ivAvg.a1 { stroke: #f76b15; }
+.ivLegend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-size: 12px; color: var(--f-sub); }
+.ivLegend span { display: inline-flex; align-items: center; gap: 6px; }
+.ivLegend i { width: 14px; height: 2px; background: var(--f-text); }
+.ivLegend .l1 i { background: #0090ff; } .ivLegend .l2 i { background: #f76b15; }
+.ivJudge .ivTag { height: 40px; padding: 0 16px; font-size: 20px; }
+.ivJudge .ivTag .lc { width: 22px; height: 22px; }
+.ivMeter { position: relative; height: 6px; margin: 24px 6px 8px; border-radius: 999px; background: linear-gradient(to right, var(--danger), var(--f-line) 50%, var(--ok)); }
+.ivMeter i { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--f-text); border: 3px solid var(--f-card); }
+.ivEnds { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--f-sub); font-variant-numeric: tabular-nums; }
+.ivEnds b { font-size: 14px; font-weight: 600; color: var(--f-text); }
+.iv .ivNums { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 14px; margin-top: 18px; }
+.ivNums div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ivNums small { font-size: 12px; color: var(--f-sub); }
+.ivNums b { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ivSay { margin-top: 12px; } .ivSay .ivTag { height: auto; min-height: 28px; white-space: normal; }
+.ivTest .ivNums + .fSub { margin-top: 16px; line-height: 1.7; }
+.ivRule { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--f-line); }
+.ivRules .fSub + .ivRule { border-top: 0; }
+.ivRule .tx, .ivRule .rt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ivRule .rt { align-items: flex-end; flex-shrink: 0; gap: 6px; }
+.ivRule b { font-size: 14px; font-weight: 600; }
+.ivRule small { font-size: 12px; color: var(--f-sub); font-variant-numeric: tabular-nums; }
+.ivRule .now { color: var(--f-text); }
+.ivNote { line-height: 1.7; }
+@media (max-width: 699px) {
+  .ivStock { flex-basis: 46%; }
+  .ivMode button, .ivRange button, .iv .fBar .btn { min-height: 44px; }
+}
