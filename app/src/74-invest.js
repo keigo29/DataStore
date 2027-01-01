@@ -60,10 +60,11 @@
     mt.setAttribute('role', 'img'); mt.setAttribute('aria-label', `点数 ${ivSign(J.score)}（−${J.max} から +${J.max} の間）`);
     const ends = el('div', 'ivEnds'); ends.append(el('span', '', `−${J.max}`), el('b', '', `点数 ${ivSign(J.score)}`), el('span', '', `+${J.max}`));
     c.append(mt, ends);
+    if (!long) c.append(el('p', 'fSub', J.dir || !J.score ? `点数が ±${J.need} 以上のときだけ、向きを出します` : `合図が弱いので様子見です（±${J.need} 以上で、向きを出します）`));
     if (long) {
       const F = J.fund;
       c.append(F ? ivNums([['ROE', Invest.pct(F.roe)], ['PER', F.per == null ? '–' : F.per.toFixed(1) + '倍'], ['PBR', F.pbr == null ? '–' : F.pbr.toFixed(2) + '倍'], ['配当利回り', Invest.pct(F.divYield, 2)]])
-        : el('p', 'fSub', '指数など、会社の数字がない銘柄は、200日平均だけで見ています'));
+        : el('p', 'fSub', '指数など、会社の数字がない銘柄は、200日平均より上か下か（流れの向き）だけを出します'));
     } else {
       const r = a => `${Invest.price(a[0], ds.unit)}〜${Invest.price(a[1], ds.unit)}`;
       c.append(ivNums([['値動きの幅（約68%）', r(J.range)], ['大きく動いた場合（約95%）', r(J.wide)]]));
@@ -81,10 +82,11 @@
         el('p', 'fSub', `買って1年持ったら上がっていた割合（${T.days}日分）。期間が重なっているので、確かさは見た目より低いです`));
       return c;
     }
+    if (!T.enough) say(0, `予測を出した日が ${T.taken}日と少なく、判断できません`);
     const d = T.acc - T.base;
-    say(d > 0.01 ? 1 : d < -0.01 ? -1 : 0, d > 0.01 ? '「いつも上がる」より当たりました' : d < -0.01 ? '「いつも上がる」より外れました' : '「いつも上がる」と同じくらい');
-    c.append(ivNums([['正解率', Invest.pct(T.acc)], ['いつも「上がる」なら', Invest.pct(T.base)], ['予測どおり売り買い', ivPct(T.gain)], ['ずっと持つ', ivPct(T.hold)]]),
-      el('p', 'fSub', `${T.from} からの ${T.total}日。それより前の株価だけで重みを決めて試しました。手数料は1回 0.1%`));
+    if (T.enough) say(d > 0.01 ? 1 : d < -0.01 ? -1 : 0, d > 0.01 ? '「いつも上がる」より当たりました' : d < -0.01 ? '「いつも上がる」より外れました' : '「いつも上がる」と同じくらい');
+    c.append(ivNums([['正解率（予測を出した日）', T.enough ? Invest.pct(T.acc) : '–'], ['同じ日に、いつも「上がる」なら', T.enough ? Invest.pct(T.base) : '–'], ['予測どおり売り買い', ivPct(T.gain)], ['ずっと持つ', ivPct(T.hold)]]),
+      el('p', 'fSub', `${T.from} からの ${T.total}日のうち、予測を出したのは ${T.taken}日。それより前の株価だけで重みを決めて試しました。売り買いは${ivMode() === 'h5' ? '5日ごとに決めて5日持つ' : '毎日決める'}形で、手数料は1回 0.1%`));
     return c;
   }
   function ivRulesCard(J, long) {
@@ -93,7 +95,8 @@
       const r = el('div', 'ivRule'), tx = el('div', 'tx');
       tx.append(el('b', '', p.name), el('small', '', p.why), el('small', 'now', p.now));
       const rt = el('div', 'rt');
-      rt.append(ivTag(p.s, long ? (p.s > 0 ? '良い' : p.s < 0 ? '悪い' : 'なし') : p.s > 0 ? '上がる合図' : p.s < 0 ? '下がる合図' : '合図なし'), el('small', '', p.w ? `重み ${p.w} → ${ivSign(p.w * p.s)}` : '重み 0（使わない）'));
+      if (p.ok === false) rt.append(ivTag(0, '使わない'), el('small', '', '満点に入れない'));
+      else rt.append(ivTag(p.s, long ? (p.s > 0 ? '良い' : p.s < 0 ? '悪い' : 'なし') : p.s > 0 ? '上がる合図' : p.s < 0 ? '下がる合図' : '合図なし'), el('small', '', p.w ? `重み ${p.w} → ${ivSign(p.w * p.s)}` : '重み 0（使わない）'));
       r.append(tx, rt); c.append(r);
     }
     return c;

@@ -1,11 +1,15 @@
-// 資産運用のタブの計算（株の予測帳 keigo29/kabuka と同じ式）。画面には触らない
+// 資産運用のタブの計算（もとは株の予測帳 keigo29/kabuka の式）。画面には触らない
 // ・テクニカル指標の5つのルール × 重み（過去の株価で242通りを試して選ぶ）で、上がりそうか下がりそうかを点数にする
 // ・長く持つ場合は、会社の数字（ROE・PER など）と200日平均の7つのルール
+// ・もとの式から変えたところ（2027-01-01）。指標・合図・重みの決め方・点数は同じ
+//   1. 点数が満点の半分に届かないときは「様子見」。過去の正解率も、予測を出した日だけで数える（くらべる「いつも上がる」も同じ日）
+//   2. 長く持つ場合は、数字のないルールを満点に入れない。指数など会社の数字がまったくない銘柄は、流れの向きだけを出す
+//   3. 「予測どおり売り買い」は、h 日ごとに判断して h 日持つ
 // ・Ray（actionwithvoice の desk/ray/kabu.py）にも同じ式がある。変えるときは両方直す（tests/unit/invest-golden.json で同じ答えかを確かめる）
 // ds: { code, name, unit, dates: ['YYYY-MM-DD'…], close: [数…], fund: {…}|null }
 const Invest = (() => {
   const BASE = 'https://raw.githubusercontent.com/keigo29/kabuka/main/site/data/';
-  const FIRST = 60, MIN_DAYS = 200, FEE = 0.1;   // FEE：売り買い1回の手数料（%）
+  const FIRST = 60, MIN_DAYS = 200, FEE = 0.1, ENOUGH = 30;   // FEE：売り買い1回の手数料（%）。ENOUGH：正解率を比べてよい、予測を出した日の数
 
   // ---------- 指標 ----------
   function sma(c, k) { const o = Array(c.length).fill(null); let s = 0; for (let i = 0; i < c.length; i++) { s += c[i]; if (i >= k) s -= c[i - k]; if (i >= k - 1) o[i] = s / k; } return o; }
@@ -58,21 +62,22 @@ const Invest = (() => {
   }
   const has = (F, k) => !!F && F[k] != null;
   const LRULES = [
-    { key: 'roe', w: 2, name: 'ROE の水準', why: '株主のお金で稼ぐ力。10%以上なら合格、5%未満なら弱い',
+    // ok：使える数字があるか（ないルールは満点に入れない）
+    { key: 'roe', w: 2, ok: F => has(F, 'roe'), name: 'ROE の水準', why: '株主のお金で稼ぐ力。10%以上なら合格、5%未満なら弱い',
       sig: F => (!has(F, 'roe') ? 0 : F.roe >= 0.10 ? 1 : F.roe < 0.05 ? -1 : 0), show: F => (has(F, 'roe') ? `ROE ${pct(F.roe)}` : NOF) },
-    { key: 'roeTrend', w: 1, name: 'ROE の推移', why: '直近の決算期を、それより前の期の平均と比べる（2ポイント以上の差で±1）',
+    { key: 'roeTrend', w: 1, ok: F => !!roeTrend(F), name: 'ROE の推移', why: '直近の決算期を、それより前の期の平均と比べる（2ポイント以上の差で±1）',
       sig: F => { const r = roeTrend(F); return !r ? 0 : r.diff >= 0.02 ? 1 : r.diff <= -0.02 ? -1 : 0; },
       show: F => { const r = roeTrend(F); return r ? `直近 ${pct(r.last)}・前の平均 ${pct(r.avg)}` : NOF; } },
-    { key: 'per', w: 1, name: 'PER（株価収益率）', why: '利益の何年分の株価か。15倍以下は割安、30倍超か赤字は割高',
+    { key: 'per', w: 1, ok: F => has(F, 'per'), name: 'PER（株価収益率）', why: '利益の何年分の株価か。15倍以下は割安、30倍超か赤字は割高',
       sig: F => (!has(F, 'per') ? 0 : F.per <= 0 ? -1 : F.per <= 15 ? 1 : F.per > 30 ? -1 : 0), show: F => (has(F, 'per') ? `PER ${times(F.per)}` : NOF) },
-    { key: 'pbr', w: 1, name: 'PBR（株価純資産倍率）', why: '会社の純資産の何倍の株価か。1倍割れは割安、5倍超は割高',
+    { key: 'pbr', w: 1, ok: F => has(F, 'pbr'), name: 'PBR（株価純資産倍率）', why: '会社の純資産の何倍の株価か。1倍割れは割安、5倍超は割高',
       sig: F => (!has(F, 'pbr') ? 0 : F.pbr < 1 ? 1 : F.pbr > 5 ? -1 : 0), show: F => (has(F, 'pbr') ? `PBR ${times(F.pbr)}` : NOF) },
-    { key: 'div', w: 1, name: '配当利回り', why: '持っているだけで入るお金。3%以上で＋1（配当がなくても減点はしない）',
+    { key: 'div', w: 1, ok: F => has(F, 'divYield'), name: '配当利回り', why: '持っているだけで入るお金。3%以上で＋1（配当がなくても減点はしない）',
       sig: F => (has(F, 'divYield') && F.divYield >= 0.03 ? 1 : 0), show: F => (has(F, 'divYield') ? `配当利回り ${pct(F.divYield, 2)}` : NOF) },
-    { key: 'eq', w: 1, name: '自己資本比率', why: '借金に頼りすぎていないか。40%以上で＋1、20%未満で−1（金融の会社では使わない）',
+    { key: 'eq', w: 1, ok: F => has(F, 'eqRatio') && !isFin(F), name: '自己資本比率', why: '借金に頼りすぎていないか。40%以上で＋1、20%未満で−1（金融の会社では使わない）',
       sig: F => (!has(F, 'eqRatio') || isFin(F) ? 0 : F.eqRatio >= 0.4 ? 1 : F.eqRatio < 0.2 ? -1 : 0),
       show: F => (has(F, 'eqRatio') ? `自己資本比率 ${pct(F.eqRatio)}${isFin(F) ? '（金融なので使わない）' : ''}` : NOF) },
-    { key: 'ma200', w: 1, name: '終値と200日平均', why: '長い目で見た株価の流れ。平均より上なら上向き',
+    { key: 'ma200', w: 1, ok: () => true, name: '終値と200日平均', why: '長い目で見た株価の流れ。平均より上なら上向き',
       sig: (F, c, I) => cmp(c[c.length - 1], I.ma200[c.length - 1]),
       show: (F, c, I, p) => `終値 ${p(c[c.length - 1])}・200日平均 ${p(I.ma200[c.length - 1])}` },
   ];
@@ -84,6 +89,7 @@ const Invest = (() => {
   const sigs = ds => once(ds, 'sigs', () => { const I = ind(ds), c = ds.close; return c.map((_, t) => (t < FIRST ? null : RULES.map(r => r.sig(c, I, t)))); });
   const dot = (w, s) => w.reduce((a, x, i) => a + x * s[i], 0);
   const sum = w => w.reduce((a, x) => a + x, 0);
+  const call = (score, max) => (Math.abs(score) * 2 >= max ? Math.sign(score) : 0);   // 予測の向き。満点の半分に届かなければ 0（様子見）
 
   // 重み（0〜2）の組み合わせを全部試す。end より前に答え（h 日後の終値）が出ている日だけで選ぶ
   const COMBOS = [];
@@ -105,15 +111,17 @@ const Invest = (() => {
   function backtest(ds, h) {
     return once(ds, 'bt' + h, () => {
       const c = ds.close, n = c.length, start = splitAt(ds, h), w = fitWeights(ds, h, start), S = sigs(ds);
+      const most = sum(w);
       let hit = 0, taken = 0, up = 0, total = 0, eq = 1, bh = 1, pos = 0, trades = 0;
       for (let t = start; t + h <= n - 1; t++) {
-        const y = c[t + h] > c[t], sc = dot(w, S[t]);
-        total++; if (y) up++;
-        if (sc !== 0) { taken++; if ((sc > 0) === y) hit++; }
-        const np = sc > 0 ? 1 : 0; if (np !== pos) { eq *= 1 - FEE / 100; trades++; pos = np; }
-        const r = c[t + 1] / c[t] - 1; eq *= 1 + pos * r; bh *= 1 + r;
+        const y = c[t + h] > c[t], d = call(dot(w, S[t]), most);
+        total++;
+        if (d) { taken++; if (y) up++; if ((d > 0) === y) hit++; }
+        if ((t - start) % h) continue;   // 売り買いは h 日ごと
+        const np = d > 0 ? 1 : 0; if (np !== pos) { eq *= 1 - FEE / 100; trades++; pos = np; }
+        const x = c[t + h] / c[t]; if (pos) eq *= x; bh *= x;
       }
-      return { from: ds.dates[start], total, taken, skip: total - taken, acc: taken ? hit / taken : 0, base: total ? up / total : 0, gain: eq - 1, hold: bh - 1, trades, w };
+      return { from: ds.dates[start], total, taken, enough: taken >= ENOUGH, acc: taken ? hit / taken : null, base: taken ? up / taken : null, gain: eq - 1, hold: bh - 1, trades, w };
     });
   }
   // h 営業日先（1 か 5）の予測
@@ -121,9 +129,9 @@ const Invest = (() => {
     return once(ds, 'pr' + h, () => {
       const c = ds.close, t = c.length - 1, I = ind(ds), w = fitWeights(ds, h, c.length), s = sigs(ds)[t];
       const p = v => price(v, ds.unit);
-      const score = dot(w, s), sd = I.vol[t] * Math.sqrt(h);
+      const score = dot(w, s), max = sum(w), dir = call(score, max), sd = I.vol[t] * Math.sqrt(h);
       return {
-        score, max: sum(w), dir: Math.sign(score), judge: score > 0 ? '上がりそう' : score < 0 ? '下がりそう' : '様子見',
+        score, max, dir, need: Math.ceil(max / 2), judge: dir > 0 ? '上がりそう' : dir < 0 ? '下がりそう' : '様子見',
         parts: RULES.map((r, i) => ({ key: r.key, name: r.name, why: r.why, s: s[i], w: w[i], now: r.show(c, I, t, p) })),
         range: [c[t] * Math.exp(-sd), c[t] * Math.exp(sd)], wide: [c[t] * Math.exp(-2 * sd), c[t] * Math.exp(2 * sd)], test: backtest(ds, h),
       };
@@ -139,10 +147,13 @@ const Invest = (() => {
   function longTerm(ds) {
     return once(ds, 'long', () => {
       const F = ds.fund || null, c = ds.close, I = ind(ds), p = v => price(v, ds.unit);
-      const parts = LRULES.map(r => ({ key: r.key, name: r.name, why: r.why, w: r.w, s: r.sig(F, c, I), now: r.show(F, c, I, p) }));
-      const score = parts.reduce((a, x) => a + x.w * x.s, 0), max = parts.reduce((a, x) => a + x.w, 0), ratio = score / max;
+      const parts = LRULES.map(r => ({ key: r.key, name: r.name, why: r.why, w: r.w, ok: r.ok(F), s: r.sig(F, c, I), now: r.show(F, c, I, p) })), used = parts.filter(x => x.ok);
+      const score = used.reduce((a, x) => a + x.w * x.s, 0), max = used.reduce((a, x) => a + x.w, 0), full = LRULES.reduce((a, x) => a + x.w, 0);
+      const out = { score, max, parts, test: trendTest(ds), fund: F, trend: used.length === 1 };
+      if (out.trend) return { ...out, dir: score, judge: score > 0 ? '流れは上向き' : score < 0 ? '流れは下向き' : '様子見' };   // 200日平均だけ
+      const ratio = max * 2 < full ? 0 : score / max;   // 数字が半分もそろわなければ、決めつけない
       const dir = ratio >= 0.3 ? 1 : ratio <= -0.3 ? -1 : 0;
-      return { score, max, dir, judge: dir > 0 ? '長く持つ候補' : dir < 0 ? '見送り' : '様子見', parts, test: trendTest(ds), fund: F };
+      return { ...out, dir, judge: dir > 0 ? '長く持つ候補' : dir < 0 ? '見送り' : '様子見' };
     });
   }
 
