@@ -633,7 +633,6 @@ button.plan { width: 100%; border: 0; background: none; padding: 6px 0; text-ali
 .msChk input { accent-color: var(--text); width: 16px; height: 16px; }
 .memoDoc { font-size: 14px; }
 .tabs b { white-space: nowrap; }
-@media (max-width: 420px) { .tabs b { font-size: 9.5px; letter-spacing: -.02em; } }
 
 /* ---------- その日のノート（日付フォルダ）・タグ ---------- */
 .fchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 8px; }
@@ -1080,21 +1079,30 @@ body.typing .top { background: none; -webkit-backdrop-filter: none; backdrop-fil
 :root[data-theme="dark"] { --nt-mark-bg: #E8E8E8; --nt-mark-fg: #111; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --nt-mark-bg: #E8E8E8; --nt-mark-fg: #111; } }
 
-/* ---------- スマホの下のメニュー：アイコンだけ・少し大きく ---------- */
-:root { --tabs-h: 68px; }
-.tabs { padding-top: 8px; }
-.tabs b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* 名前は読み上げ用だけ */
-.tabs button { justify-content: flex-start; gap: 0; -webkit-tap-highlight-color: transparent; }
-.tabs .ric { width: 52px; height: 52px; border-radius: 17px; }
-.tabs .ric .lc, .tabs .ric svg { width: 25px; height: 25px; }
-.tabs .ric .badge { top: 2px; right: 2px; }
-/* 下のメニュー：入りきらないときは左右にスライド */
-.tabs { display: flex; gap: 0; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain; padding-left: 4px; padding-right: 4px; }
-.tabs::-webkit-scrollbar { display: none; }
-.tabs button { flex: 1 0 60px; scroll-snap-align: center; }
-.tabs.scrolls:not(.atEnd) { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
-.tabs.scrolls.atEnd:not(.atStart) { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); }
-.tabs.scrolls:not(.atStart):not(.atEnd) { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
+/* ---------- スマホの下のメニュー：よく使う4つ＋その他。アイコンの下に名前 ---------- */
+:root { --tabs-h: 72px; }
+.tabs { display: flex; gap: 0; padding: 8px 8px env(safe-area-inset-bottom); }
+.tabs button { flex: 1 1 0; min-width: 0; justify-content: flex-start; gap: 4px; -webkit-tap-highlight-color: transparent; }
+.tabs .ric { width: 56px; height: 40px; border-radius: 12px; }
+.tabs .ric .lc { width: 20px; height: 20px; }
+.tabs .ric .badge { top: -4px; right: -4px; }
+.tabs b { font-size: 11px; line-height: 14px; letter-spacing: -.02em; }
+/* 「その他」を押すと出る一覧 */
+.moreTabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-bottom: 8px; }
+.moreTabs button { position: relative; display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 8px 16px; border: 0; border-radius: 14px;
+  background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; text-align: left; }
+.moreTabs button .lc { width: 20px; height: 20px; flex: none; }
+.moreTabs button.on { background: var(--gloss), var(--accent); color: var(--accent-text); }
+.moreTabs button:active { transform: scale(.98); }
+.moreTabs .badge { position: static; margin-left: auto; box-shadow: none; }
+
+/* 指で押す端末：やることの丸と行は、見た目はそのままで、押せる範囲を 44px 以上に広げる */
+@media (pointer: coarse) {
+  .tchk, .trow .ttl { position: relative; }
+  .tchk::after { content: ''; position: absolute; inset: -9px; }
+  .tchk:not(.on)::after { inset: -11px; }   /* 線（2px）の内側から数えるため */
+  .trow .ttl::after { content: ''; position: absolute; inset: -4px 0; }
+}
 
 /* ---------- お金（finance） ----------
    ライトはアプリと同じ白いカード。ダークは黒に近いカード＋細いふち＋光る線（ダッシュボードの見た目） */
