@@ -34,22 +34,30 @@ for (const [name, opt] of [['PC', PC], ['スマホ', PHONE]]) {
   });
 }
 
-test('株価を読んで、元のアプリと同じ点数を出す。銘柄と期間を切りかえられる', async ({ browser }) => {
+test('株価を読んで、点数と判定を出す。銘柄と期間を切りかえられる', async ({ browser }) => {
   const ctx = await browser.newContext(PC); const page = await ctx.newPage();
   await mockGitHub(ctx, { 'Inbox.md': '# Inbox\n', 'Data/kakei.json': '{"accounts":[],"txs":[]}' });
   const errs = watchErrors(page), seen = await mockStocks(ctx);
   await openApp(page, { connect: true }); await openTab(page, 'invest');
   await expect(page.locator('.ivStock')).toHaveCount(3);
-  await expect(page.locator('.ivJudge .ivTag')).toHaveText('下がりそう');
+  await expect(page.locator('.ivJudge .ivTag')).toHaveText('様子見');   // −1 / 5：合図が弱い
+  await expect(page.locator('.ivJudge')).toContainText('±3 以上');
   await expect(page.locator('.ivEnds b')).toHaveText('点数 −1');
   await page.click('.ivMode button:has-text("長く持つ")');
   await expect(page.locator('.ivEnds b')).toHaveText('点数 +2');
   await expect(page.locator('.ivRule')).toHaveCount(7);
   await page.click('.ivMode button:has-text("5日先")');
   await page.click('.ivStock:has-text("サンプルB")');
-  await expect(page.locator('.ivJudge .ivTag')).toHaveText('上がりそう');
+  await expect(page.locator('.ivJudge .ivTag')).toHaveText('様子見');
+  await expect(page.locator('.ivTest')).toContainText('5日ごとに決めて5日持つ');
   await expect(page.locator('.ivRule')).toHaveCount(5);
   await expect(page.locator('.ivStock.on')).toContainText('サンプルB');
+  await page.click('.ivMode button:has-text("次の営業日")');
+  await page.click('.ivStock:has-text("サンプルC")');
+  await expect(page.locator('.ivJudge .ivTag')).toHaveText('下がりそう');
+  await page.click('.ivMode button:has-text("長く持つ")');   // 会社の数字なし
+  await expect(page.locator('.ivJudge .ivTag')).toHaveText('流れは下向き');
+  await expect(page.locator('.ivRule:has-text("使わない")')).toHaveCount(6);
   await expect(page.locator('.ivWarn')).toContainText('2026-10-16 で止まっています');
   // こちらのものは何も送らない
   expect(seen.every(r => r.method === 'GET' && !r.body && !r.headers.authorization && !r.headers.referer && !r.headers.cookie)).toBe(true);
