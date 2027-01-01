@@ -9,7 +9,7 @@
   let noteDay = null, noteFolder = null;   // ノート一覧の絞り込み（サイドバーから）
 
   function railBtn(t) {
-    const b = btn('railBtn' + (tab === t ? ' on' : ''), [], () => switchTab(t), TITLES[t]);
+    const b = btn('railBtn' + (tab === t ? ' on' : ''), [], () => switchTab(t, true), TITLES[t]);
     b.dataset.tab = t;
     const ric = el('span', 'ric'); ric.innerHTML = icon(TAB_ICON[t]);
     if (t === 'sync') { const bd = $('#syncBadge'); if (bd && !bd.hidden) ric.append(el('i', 'badge', bd.textContent)); }
@@ -260,16 +260,25 @@
   });
 
   const TITLES = { home: 'ホーム', todo: 'やること', proj: 'プロジェクト', cal: 'カレンダー', habits: '毎日確認', notes: 'ノート', graph: 'つながり', money: 'お金', invest: '資産運用', health: 'ヘルス', sync: '同期' };
-  function switchTab(t) {
+  const MORE_TABS = ['proj', 'habits', 'graph', 'money', 'invest', 'health', 'sync'];   // スマホでは「その他」の中
+  // 見ていた位置：画面（タブ・開いているノートやプロジェクト）ごとに覚える。スマホはページ全体、PC は中央だけが動く
+  const seen = {};
+  let shown = null;
+  const screenKey = () => [tab, tab === 'notes' ? note : tab === 'proj' ? proj : '', isWide()].join('|');
+  const getPos = () => [window.scrollY, $('#view').scrollTop];
+  const setPos = ([y, v]) => { if (window.scrollY !== y) window.scrollTo(0, y); if ($('#view').scrollTop !== v) $('#view').scrollTop = v; };
+  // back：メニューから移ったとき。前に見ていた位置に戻す（今のタブをもう一度押したとき・ほかのボタンから来たときは、いちばん上）
+  function switchTab(t, back = false) {
     if (editing && note && draft !== (S.files[note]?.text ?? '') && !confirm('保存していない変更があります。破棄しますか？')) return;
     if (t === 'notes' && tab === 'notes') { note = null; noteQuery = ''; }
     if (t === 'proj' && tab === 'proj') proj = null;
     if (t !== 'notes') editing = false;
     if (t !== 'cal' && calDraft) clearDraft();
     if (tab === 'notes' && t !== 'notes' && window.NotesApp) NotesApp.flush();
+    const moved = tab !== t;
     tab = t;
     render();
-    window.scrollTo(0, 0); $('#view').scrollTop = 0;
+    setPos((back && moved && seen[screenKey()]) || [0, 0]);
   }
   // 同期のタブの印：つながらない・ぶつかった（!）、Mac 版でまだ送っていない変更の数
   function updateBadge() {
@@ -322,19 +331,18 @@
     NotesApp.start();
   }
   function render() {
+    if (shown) seen[shown] = getPos();
+    const same = shown === screenKey();
+    shown = screenKey();
+    draw();
+    if (same && !editing && !ntOn()) setPos(seen[shown]);   // 同じ画面の描き直しでは、位置を動かさない
+  }
+  function draw() {
     if (!ntOn()) { $('#view').classList.remove('ntMode'); delete document.body.dataset.app; }
     $('#view').classList.toggle('gMode', tab === 'graph');
     $('#view').classList.remove('calMode', 'calMonth');
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-    // 下のメニューが入りきらないとき：選んでいるタブが見えるようにスライド
-    if (!isWide()) {
-      const on = $('#tabs button.on'), tb = $('#tabs');
-      if (on) requestAnimationFrame(() => {
-        const l = on.offsetLeft, r = l + on.offsetWidth, pad = 28;
-        if (l - pad < tb.scrollLeft) tb.scrollTo({ left: Math.max(0, l - pad), behavior: 'smooth' });
-        else if (r + pad > tb.scrollLeft + tb.clientWidth) tb.scrollTo({ left: r + pad - tb.clientWidth, behavior: 'smooth' });
-      });
-    }
+    $('#tabMore').classList.toggle('on', MORE_TABS.includes(tab));
     const d = new Date();
     $('#eyebrow').textContent = tab === 'notes' && note ? (connected() ? sourceName() : 'デモ').toUpperCase() : `${d.getMonth() + 1}月${d.getDate()}日 ${WD[d.getDay()]}曜日`;
     $('#title').textContent = tab === 'notes' && note ? nameOf(note) : tab === 'proj' && proj && projByPath(proj) ? projByPath(proj).name : TITLES[tab];
@@ -392,20 +400,21 @@
     }
     ({ home: renderHome, todo: renderTodo, proj: renderProj, cal: renderCal, habits: renderHabits, notes: renderNotes, graph: renderGraph, money: renderMoney, invest: renderInvest, health: renderHealth, sync: renderSync })[tab](main);
   }
-  document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
-  // 下のメニュー：入りきらないときは左右にスライド。続きがある側の端をうすくする
-  {
-    const tb = $('#tabs');
-    const edge = () => {
-      const more = tb.scrollWidth > tb.clientWidth + 2;
-      tb.classList.toggle('scrolls', more);
-      tb.classList.toggle('atStart', tb.scrollLeft < 4);
-      tb.classList.toggle('atEnd', tb.scrollLeft > tb.scrollWidth - tb.clientWidth - 4);
-    };
-    tb.addEventListener('scroll', edge, { passive: true });
-    new ResizeObserver(edge).observe(tb);
-    edge();
-  }
+  document.querySelectorAll('#tabs [data-tab]').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab, true)));
+  // スマホの「その他」：下のメニューに出ていないタブの一覧
+  $('#tabMore').addEventListener('click', () => {
+    const inn = $('#sheetIn'), g = el('nav', 'moreTabs');
+    sheetHead(inn, 'その他');
+    MORE_TABS.forEach(t => {
+      const b = btn(tab === t ? 'on' : '', [TAB_ICON[t], TITLES[t]], () => { sheet.close(); switchTab(t, true); });
+      b.dataset.tab = t;
+      if (tab === t) b.setAttribute('aria-current', 'page');
+      const bd = $('#syncBadge'); if (t === 'sync' && !bd.hidden) b.append(el('i', 'badge', bd.textContent));
+      g.append(b);
+    });
+    inn.append(g);
+    sheet.showModal();
+  });
   document.querySelectorAll('[data-icon]').forEach(e => e.insertAdjacentHTML('afterbegin', icon(e.dataset.icon)));
 
   // アプリに戻ってきたとき：日付が変わっていれば今日に、1分以上たっていれば読み直す

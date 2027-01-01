@@ -61,7 +61,8 @@ const TABS = ['home', 'todo', 'proj', 'cal', 'habits', 'notes', 'graph', 'money'
 async function openTab(page, tab) {
   const wide = await page.evaluate(() => document.documentElement.classList.contains('wide'));
   if (wide) await page.click(`#railApps .railBtn[data-tab="${tab}"]`);
-  else await page.click(`#tabs [data-tab="${tab}"]`, { force: true });
+  else if (await page.locator(`#tabs [data-tab="${tab}"]`).count()) await page.click(`#tabs [data-tab="${tab}"]`);
+  else { await page.click('#tabMore'); await page.click(`.moreTabs [data-tab="${tab}"]`); }
   await page.waitForTimeout(300);
 }
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };

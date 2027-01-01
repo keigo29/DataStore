@@ -52,17 +52,11 @@
 
 <!-- 下のタブ：Workstation モバイルと同じ形 -->
 <nav class="tabs" id="tabs">
-  <button type="button" data-tab="home" aria-label="ホーム" title="ホーム"><span class="ric" data-icon="house"></span><b>ホーム</b></button>
-  <button type="button" data-tab="todo" aria-label="やること" title="やること"><span class="ric" data-icon="list-todo"></span><b>やること</b></button>
-  <button type="button" data-tab="proj" aria-label="プロジェクト" title="プロジェクト"><span class="ric" data-icon="folder-kanban"></span><b>プロジェクト</b></button>
-  <button type="button" data-tab="cal" aria-label="カレンダー" title="カレンダー"><span class="ric" data-icon="calendar-days"></span><b>カレンダー</b></button>
-  <button type="button" data-tab="habits" aria-label="毎日確認" title="毎日確認"><span class="ric" data-icon="calendar-check"></span><b>毎日確認</b></button>
-  <button type="button" data-tab="notes" aria-label="ノート" title="ノート"><span class="ric" data-icon="notebook-text"></span><b>ノート</b></button>
-  <button type="button" data-tab="graph" aria-label="つながり" title="つながり"><span class="ric" data-icon="orbit"></span><b>つながり</b></button>
-  <button type="button" data-tab="money" aria-label="お金" title="お金"><span class="ric" data-icon="wallet"></span><b>お金</b></button>
-  <button type="button" data-tab="invest" aria-label="資産運用" title="資産運用"><span class="ric" data-icon="trending-up"></span><b>資産運用</b></button>
-  <button type="button" data-tab="health" aria-label="ヘルス" title="ヘルス"><span class="ric" data-icon="heart-pulse"></span><b>ヘルス</b></button>
-  <button type="button" data-tab="sync" aria-label="同期" title="同期"><span class="ric" data-icon="refresh-cw"><i class="badge" id="syncBadge" hidden></i></span><b>同期</b></button>
+  <button type="button" data-tab="home"><span class="ric" data-icon="house"></span><b>ホーム</b></button>
+  <button type="button" data-tab="todo"><span class="ric" data-icon="list-todo"></span><b>やること</b></button>
+  <button type="button" data-tab="cal"><span class="ric" data-icon="calendar-days"></span><b>カレンダー</b></button>
+  <button type="button" data-tab="notes"><span class="ric" data-icon="notebook-text"></span><b>ノート</b></button>
+  <button type="button" id="tabMore" aria-haspopup="dialog"><span class="ric" data-icon="ellipsis"><i class="badge" id="syncBadge" hidden></i></span><b>その他</b></button>
 </nav>
 
 <dialog id="sheet"><div class="sheetIn" id="sheetIn"></div></dialog>
